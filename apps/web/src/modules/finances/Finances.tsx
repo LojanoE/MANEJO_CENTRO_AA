@@ -1,6 +1,8 @@
 import { useMemo, useState } from 'react'
 import { usePayments } from '../../hooks/usePayments'
 import { useExpenses } from '../../hooks/useExpenses'
+import { useSettings, useSettingsLive } from '../../hooks/useSettings'
+import { useToast } from '../../components/ui/ToastProvider'
 import Incomes from './Incomes'
 import Expenses from '../expenses/Expenses'
 
@@ -11,11 +13,33 @@ export default function Finances() {
   const { payments } = usePayments()
   const { expenses } = useExpenses()
 
+  const toast = useToast()
+  const { settings } = useSettingsLive()
+  const { save } = useSettings()
+  const [editingOpening, setEditingOpening] = useState(false)
+  const [openingInput, setOpeningInput] = useState('')
+  const opening = settings.openingBalance ?? 0
+
   const totals = useMemo(() => {
     const income = payments.filter((p) => p.status === 'Pagado').reduce((a, b) => a + (b.amount || 0), 0)
     const expense = expenses.reduce((a, b) => a + (b.amount || 0), 0)
-    return { income, expense, balance: income - expense }
-  }, [payments, expenses])
+    return { income, expense, balance: opening + income - expense }
+  }, [payments, expenses, opening])
+
+  async function saveOpening() {
+    const value = Number(openingInput.replace(',', '.'))
+    if (!Number.isFinite(value)) {
+      toast.error('Ingresa un monto válido')
+      return
+    }
+    try {
+      await save({ openingBalance: Math.round(value * 100) / 100 })
+      toast.success('Saldo inicial guardado')
+      setEditingOpening(false)
+    } catch {
+      toast.error('No se pudo guardar el saldo inicial')
+    }
+  }
 
   return (
     <div>
@@ -40,8 +64,44 @@ export default function Finances() {
           <p className={`mt-2 text-2xl font-extrabold ${totals.balance >= 0 ? 'text-blue-700' : 'text-amber-700'}`}>
             ${totals.balance.toFixed(2)}
           </p>
-          <p className="mt-1 text-xs text-slate-400">Ingresos − Egresos</p>
+          <p className="mt-1 text-xs text-slate-400">Saldo inicial + Ingresos − Egresos</p>
         </div>
+      </div>
+
+      <div className="mb-6 flex flex-wrap items-center gap-3 rounded-2xl border border-slate-100 bg-white px-5 py-3 shadow-sm">
+        <span className="text-xs font-bold uppercase tracking-wider text-slate-400">Saldo inicial (mes anterior)</span>
+        {editingOpening ? (
+          <>
+            <input
+              type="text"
+              inputMode="decimal"
+              autoFocus
+              value={openingInput}
+              onChange={(e) => setOpeningInput(e.target.value)}
+              onKeyDown={(e) => e.key === 'Enter' && saveOpening()}
+              className="w-32 rounded-lg border border-slate-300 px-3 py-1.5 text-sm"
+            />
+            <button onClick={saveOpening} className="rounded-lg bg-emerald-600 px-3 py-1.5 text-sm font-bold text-white">
+              Guardar
+            </button>
+            <button onClick={() => setEditingOpening(false)} className="text-sm text-slate-500">
+              Cancelar
+            </button>
+          </>
+        ) : (
+          <>
+            <span className="text-lg font-extrabold text-slate-800">${opening.toFixed(2)}</span>
+            <button
+              onClick={() => {
+                setOpeningInput(opening ? String(opening) : '')
+                setEditingOpening(true)
+              }}
+              className="text-sm font-bold text-emerald-700 hover:underline"
+            >
+              {settings.openingBalance === undefined ? 'Definir' : 'Editar'}
+            </button>
+          </>
+        )}
       </div>
 
       <div className="mb-4 border-b border-slate-200">

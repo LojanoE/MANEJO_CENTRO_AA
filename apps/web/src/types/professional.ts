@@ -30,6 +30,8 @@ export interface Settings {
   logoUrl?: string | null
   logoFileId?: string | null
   monthlyFee: number
+  /** Saldo inicial de Finanzas (arrastre del mes anterior); se suma a Ingresos − Egresos. */
+  openingBalance?: number
   taskCategories: string[]
   driveFolderId?: string | null
   backupSchedule?: string | null
