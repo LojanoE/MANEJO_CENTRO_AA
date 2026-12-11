@@ -247,7 +247,7 @@ export default function MspEntryFields({ form, onChange, allowFormSwitch = false
     }
     onChange({ signosVitales: next })
   }
-  function toggleAntecedente(field: 'antecedentesPersonalesMarcados' | 'antecedentesFamiliaresMarcados', c: AntecedenteCategoria) {
+  function toggleAntecedente(field: 'antecedentesFamiliaresMarcados', c: AntecedenteCategoria) {
     const list = form[field] ?? []
     onChange({ [field]: list.includes(c) ? list.filter((x) => x !== c) : [...list, c] })
   }
@@ -327,8 +327,11 @@ export default function MspEntryFields({ form, onChange, allowFormSwitch = false
               <div className="space-y-2">
                 <label className="form-label">Marcados en el formato anterior</label>
                 <div className="flex flex-wrap gap-2">
-                  {ANTECEDENTES_CATEGORIAS.filter((c) => (form.antecedentesPersonalesMarcados ?? []).includes(c)).map((c) => (
-                    <ToggleChip key={c} label={c} active onClick={() => toggleAntecedente('antecedentesPersonalesMarcados', c)} />
+                  {/* Solo lectura: quitar una marca borraría dato histórico. */}
+                  {(form.antecedentesPersonalesMarcados ?? []).map((c) => (
+                    <span key={c} className="rounded-full bg-slate-100 px-3 py-1 text-xs font-semibold text-slate-600">
+                      {c}
+                    </span>
                   ))}
                 </div>
               </div>
