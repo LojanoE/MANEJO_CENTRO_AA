@@ -1,4 +1,7 @@
 import { useCallback } from 'react'
+import { arrayRemove, arrayUnion } from 'firebase/firestore'
+import { todayISO } from '../utils/date'
+import { currentTimeHHMM } from '../utils/clinicalPrint'
 import { useCollection, useSubcollection, newest } from './useCollection'
 import {
   saveDoc,
@@ -11,7 +14,7 @@ import {
 import { usePatients } from './usePatients'
 import { useAuthStore } from '../stores/authStore'
 import { resolvePatientName as resolvePatientNameFrom } from '../utils/patientName'
-import type { MedicalRecord, RecordEntry, RecordEntryInput, NewRecordEntry } from '../types/medicalRecord'
+import type { MedicalRecord, NotaEnfermeria, RecordEntry, RecordEntryInput, NewRecordEntry } from '../types/medicalRecord'
 
 export function useRecords() {
   const { data: records, loading, error } = useCollection<MedicalRecord>('medicalRecords')
@@ -125,7 +128,56 @@ export function useRecords() {
     [records],
   )
 
-  return { records, patients, loading, error, findRecordFor, openRecord, addEntry, updateEntry, removeEntry }
+  /** Agrega una nota de enfermería al final de la evolución. `arrayUnion` no
+   * reescribe la entrada: dos notas simultáneas no se pisan. */
+  const addNursingNote = useCallback(
+    async (entry: RecordEntry, texto: string) => {
+      const user = useAuthStore.getState().user
+      const note: NotaEnfermeria = {
+        fecha: todayISO(),
+        hora: currentTimeHHMM(),
+        texto,
+        autorId: user?.uid ?? null,
+        autorNombre: user?.name ?? null,
+      }
+      await updateSubDoc('medicalRecords', entry.recordId, 'entries', entry.id, { notasEnfermeria: arrayUnion(note) })
+      const rec = records.find((r) => r.id === entry.recordId)
+      await logActivity({
+        type: 'record_updated',
+        message: 'Nota de enfermería agregada',
+        submessage: `${rec?.patientName ?? 'Paciente'} — ${entry.title}`,
+        refId: entry.recordId,
+        color: 'bg-teal-500',
+        icon: '🩹',
+      })
+    },
+    [records],
+  )
+
+  const removeNursingNote = useCallback(async (entry: RecordEntry, note: NotaEnfermeria) => {
+    await updateSubDoc('medicalRecords', entry.recordId, 'entries', entry.id, { notasEnfermeria: arrayRemove(note) })
+  }, [])
+
+  /** Marca o desmarca la administración de una prescripción de la evolución. */
+  const setAdministrado = useCallback(async (entry: RecordEntry, index: number, administrado: boolean) => {
+    const prescripciones = (entry.prescripciones ?? []).map((p, i) => (i === index ? { ...p, administrado } : p))
+    await updateSubDoc('medicalRecords', entry.recordId, 'entries', entry.id, { prescripciones })
+  }, [])
+
+  return {
+    records,
+    patients,
+    loading,
+    error,
+    findRecordFor,
+    openRecord,
+    addEntry,
+    updateEntry,
+    removeEntry,
+    addNursingNote,
+    removeNursingNote,
+    setAdministrado,
+  }
 }
 
 /** Live entries for a specific record. */

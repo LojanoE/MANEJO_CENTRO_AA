@@ -172,6 +172,12 @@ export function prescripcionText(p: NonNullable<RecordEntry['prescripciones']>[n
     .join(' — ')
 }
 
+export function notasEnfermeriaText(entry: Pick<RecordEntry, 'notasEnfermeria'>): string {
+  return (entry.notasEnfermeria ?? [])
+    .map((n) => `${n.fecha} ${n.hora} — ${n.autorNombre ?? 'Enfermería'}: ${n.texto}`)
+    .join('\n')
+}
+
 export function prescripcionesText(entry: RecordEntry): string {
   return (entry.prescripciones ?? [])
     .filter((p) => clean(p.medicamento))

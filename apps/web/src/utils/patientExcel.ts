@@ -14,6 +14,7 @@ import {
   ginecoObstetricosText,
   marcasCorporalesText,
   revisionSistemasText,
+  notasEnfermeriaText,
   examenFisicoText,
   prescripcionesText,
 } from './mspEntry'
@@ -71,6 +72,7 @@ export function exportDossiersToExcel(dossiers: PatientDossier[], filename: stri
       diagnosticos: diagnosticosText(e),
       evolucion: evolucionText(e),
       prescripciones: prescripcionesText(e),
+      notasEnfermeria: notasEnfermeriaText(e),
       planTratamiento: tratamientoText(e),
       observaciones: observacionesText(e),
     })),

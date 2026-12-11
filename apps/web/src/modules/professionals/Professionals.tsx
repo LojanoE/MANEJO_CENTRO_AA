@@ -9,7 +9,7 @@ import { ROLE_BADGE_CLASS, ROLE_LABELS } from '../../config/nav'
 import type { Professional, ProfessionalInput } from '../../types/professional'
 import type { Role } from '../../types/user'
 
-const ROLES: Role[] = ['medico', 'psicologo', 'trabajo_social', 'terapia_ocupacional', 'administrativo', 'admin']
+const ROLES: Role[] = ['medico', 'enfermeria', 'psicologo', 'trabajo_social', 'terapia_ocupacional', 'administrativo', 'admin']
 const SPECIALTY_PRESETS = [
   'Médico general',
   'Psiquiatría',

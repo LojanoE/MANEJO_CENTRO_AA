@@ -130,6 +130,19 @@ export default function Msp005Sheet({
                         {clean(e.observaciones)}
                       </p>
                     )}
+                    {(e.notasEnfermeria ?? []).length > 0 && (
+                      <div className="mt-1 border-t border-slate-300 pt-0.5">
+                        <p className="text-[7.5px] font-bold uppercase text-slate-500">Notas de enfermería</p>
+                        {(e.notasEnfermeria ?? []).map((n, i) => (
+                          <p key={i} className="whitespace-pre-wrap">
+                            <span className="font-bold">
+                              {n.fecha} {n.hora} · {n.autorNombre ?? 'Enfermería'}:
+                            </span>{' '}
+                            {n.texto}
+                          </p>
+                        ))}
+                      </div>
+                    )}
                     <p className="mt-3 border-t border-dotted border-slate-400 pt-0.5 text-[8px] text-slate-600">
                       Firma: ____________ {prof?.name ?? e.authorName ?? ''}
                       {prof?.idCard ? ` · C.I. ${prof.idCard}` : ''}

@@ -8,6 +8,7 @@ export const ROLE_LABELS: Record<Role, string> = {
   trabajo_social: 'Trabajador/a Social',
   terapia_ocupacional: 'Terapeuta Ocupacional',
   administrativo: 'Administrativo',
+  enfermeria: 'Enfermería',
 }
 
 export const ROLE_BADGE_CLASS: Record<Role, string> = {
@@ -17,6 +18,7 @@ export const ROLE_BADGE_CLASS: Record<Role, string> = {
   trabajo_social: 'role-trabajo-social',
   terapia_ocupacional: 'role-terapia-ocupacional',
   administrativo: 'role-administrativo',
+  enfermeria: 'role-enfermeria',
 }
 
 export type NavItem = {

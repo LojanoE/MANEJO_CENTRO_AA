@@ -35,7 +35,7 @@ export const bootstrapAdmin = onCall(async (req) => {
   return { uid: created.uid }
 })
 
-const VALID_ROLES = ['admin', 'medico', 'psicologo', 'trabajo_social', 'terapia_ocupacional', 'administrativo']
+const VALID_ROLES = ['admin', 'medico', 'psicologo', 'trabajo_social', 'terapia_ocupacional', 'administrativo', 'enfermeria']
 
 /** Creates a user (admin / medico / psicologo / trabajo_social / terapia_ocupacional / administrativo) — admin only */
 export const createUser = onCall(async (req) => {

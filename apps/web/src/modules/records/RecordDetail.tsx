@@ -8,6 +8,7 @@ import { useConfirm } from '../../components/ui/ConfirmProvider'
 import { formatTimestamp } from '../../utils/date'
 import { compareEntriesAsc, entryDateTime, entryFormBadge, entryDisplaySections, entryVisual } from '../../utils/mspEntry'
 import StatusBadge from '../../components/ui/StatusBadge'
+import NursingNotes from './NursingNotes'
 import type { RecordEntry, MspFormType } from '../../types/medicalRecord'
 
 type Filter = 'todas' | MspFormType | 'clasico'
@@ -244,6 +245,7 @@ export default function RecordDetail() {
                       </div>
                     ))}
                   </div>
+                  {entry.formType === '005' && <NursingNotes entry={entry} />}
                 </div>
               </div>
             </div>

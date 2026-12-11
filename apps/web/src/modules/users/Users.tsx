@@ -14,7 +14,7 @@ import { formatTimestamp } from '../../utils/date'
 import type { Role } from '../../types/user'
 import type { UserProfile } from '../../types/user'
 
-const ROLE_FILTERS = ['Todos', 'admin', 'medico', 'psicologo', 'trabajo_social', 'terapia_ocupacional', 'administrativo'] as const
+const ROLE_FILTERS = ['Todos', 'admin', 'medico', 'enfermeria', 'psicologo', 'trabajo_social', 'terapia_ocupacional', 'administrativo'] as const
 type RoleFilter = (typeof ROLE_FILTERS)[number]
 
 interface NewUserForm {
@@ -33,7 +33,7 @@ interface EditUserForm {
   password: string
 }
 
-const ROLES: Role[] = ['admin', 'medico', 'psicologo', 'trabajo_social', 'terapia_ocupacional', 'administrativo']
+const ROLES: Role[] = ['admin', 'medico', 'enfermeria', 'psicologo', 'trabajo_social', 'terapia_ocupacional', 'administrativo']
 /** Roles que atienden pacientes: necesitan perfil en Profesionales (firma, asignación). */
 const CLINICAL_ROLES: Role[] = ['medico', 'psicologo', 'trabajo_social', 'terapia_ocupacional']
 const CLINICAL_SPECIALTY: Partial<Record<Role, string>> = {

@@ -57,6 +57,8 @@ export type Action =
   | 'import'
   /** Base de Datos: disparar respaldos y edición cruda de documentos. */
   | 'backup'
+  /** Historia clínica: notas de enfermería y administración de fármacos en la evolución 005. */
+  | 'annotate'
 
 type ModulePermissions = Partial<Record<Action, boolean>>
 
@@ -67,7 +69,7 @@ export const PERMISSIONS: Record<Role, Record<ModuleId, ModulePermissions>> = {
   admin: {
     dashboard: { view: true },
     patients: { view: true, create: true, edit: true, delete: true, viewDetail: true, import: true },
-    records: { view: true, create: true, edit: true, delete: true },
+    records: { view: true, create: true, edit: true, delete: true, annotate: true },
     finances: { view: true, create: true, edit: true, delete: true, markPaid: true },
     visits: { view: true, create: true, edit: true, delete: true, authorize: true },
     medical: { view: true, create: true, edit: true, delete: true, authorize: true },
@@ -88,7 +90,7 @@ export const PERMISSIONS: Record<Role, Record<ModuleId, ModulePermissions>> = {
     // El equipo clínico ve a todos los pacientes y su ficha unificada. El
     // filtro "Solo mis asignados" de Patients.tsx es opcional, no un límite.
     patients: { view: true, create: true, edit: true, viewDetail: true },
-    records: { view: true, create: true, edit: true },
+    records: { view: true, create: true, edit: true, annotate: true },
     finances: NONE,
     visits: { view: true, create: true, edit: true, delete: true, authorize: true },
     medical: { view: true, create: true, edit: true, delete: true, authorize: true },
@@ -189,6 +191,27 @@ export const PERMISSIONS: Record<Role, Record<ModuleId, ModulePermissions>> = {
     reports: { view: true },
     'weekly-report': { view: true },
     worklog: NONE,
+    'admin-database': NONE,
+    settings: NONE,
+  },
+  enfermeria: {
+    dashboard: { view: true },
+    patients: { view: true, viewDetail: true },
+    // Lee la historia clínica; solo agrega notas debajo de la evolución 005 y
+    // marca la administración de lo prescrito. No escribe evoluciones.
+    records: { view: true, annotate: true },
+    finances: NONE,
+    visits: { view: true },
+    medical: { view: true },
+    psychology: NONE,
+    social: NONE,
+    occupational: NONE,
+    tasks: { view: true, create: true, edit: true },
+    users: NONE,
+    professionals: { view: true },
+    reports: NONE,
+    'weekly-report': NONE,
+    worklog: { view: true, create: true, edit: true, delete: true },
     'admin-database': NONE,
     settings: NONE,
   },

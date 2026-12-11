@@ -48,6 +48,15 @@ export interface MedicoTratante {
   periodo: string
 }
 
+/** Nota que enfermería agrega debajo de una evolución 005. */
+export interface NotaEnfermeria {
+  fecha: string
+  hora: string
+  texto: string
+  autorId: string | null
+  autorNombre: string | null
+}
+
 export interface DiagnosticoCie10 {
   /** Código CIE-10. Puede quedar vacío si el médico aún no lo clasifica. */
   codigo: string
@@ -339,6 +348,9 @@ export interface RecordEntry {
   // ── MSP 005: Evolución y prescripciones ────────────────────
   evolucion?: string
   prescripciones?: Prescripcion[]
+  /** Notas de enfermería debajo de la evolución (005). Solo se agregan con
+   * `arrayUnion` (hooks/useRecords.ts); el formulario de la evolución no las envía. */
+  notasEnfermeria?: NotaEnfermeria[]
   /** Indicaciones no farmacológicas para enfermería y otros profesionales (005). */
   indicaciones?: string
   planTratamiento?: string

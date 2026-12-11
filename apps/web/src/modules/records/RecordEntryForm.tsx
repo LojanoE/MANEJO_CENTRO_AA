@@ -98,7 +98,9 @@ export default function RecordEntryForm() {
   // Prefill once the entry to edit has loaded from the live subscription.
   useEffect(() => {
     if (!editingEntry) return
-    const { id: _id, createdAt: _createdAt, updatedAt: _updatedAt, authorId: _a, authorName: _an, ...rest } = editingEntry
+    // Las notas de enfermería no pasan por el formulario: al guardar no se reenvían
+    // y la entrada conserva las que se agreguen mientras el médico edita.
+    const { id: _id, createdAt: _createdAt, updatedAt: _updatedAt, authorId: _a, authorName: _an, notasEnfermeria: _ne, ...rest } = editingEntry
     // La hora y el tipo de consulta se toman de la entrada: las anteriores a la
     // Fase 1 no los tienen y no deben heredar los valores por defecto de una nueva.
     const { hora: _hora, tipoConsulta: _tipo, ...base } = initial
@@ -132,7 +134,12 @@ export default function RecordEntryForm() {
     }
     try {
       if (isEditing && editingEntry) {
-        await updateEntry(editingEntry, form)
+        // Lo que enfermería marcó como administrado mientras se editaba no se pierde.
+        const live = editingEntry.prescripciones ?? []
+        const prescripciones = form.prescripciones?.map((p, i) =>
+          live[i]?.administrado && live[i].medicamento === p.medicamento ? { ...p, administrado: true } : p,
+        )
+        await updateEntry(editingEntry, prescripciones ? { ...form, prescripciones } : form)
       } else {
         const newId = await addEntry(recordId!, withoutHiddenFields(form))
         // La epicrisis cierra el internamiento: egreso en la admisión (MSP 001) y estado del paciente.
