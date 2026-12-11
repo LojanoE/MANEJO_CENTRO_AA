@@ -72,9 +72,9 @@ export default function MedicalFormList() {
       navigate(`/records/${rec.id}/entry?form=${form}`)
       return
     }
-    // Sin historia abierta: toda historia se abre con la Consulta Externa (002).
+    // Sin historia abierta: toda historia se abre con la hoja de Hospitalización (003).
     if (form !== '002') {
-      toast.info('El paciente aún no tiene historia clínica: primero se abre con la Consulta Externa (MSP 002).')
+      toast.info('El paciente aún no tiene historia clínica: primero se abre con la hoja de Hospitalización (MSP 003).')
     }
     navigate(`/records/new/${patientId}`)
   }

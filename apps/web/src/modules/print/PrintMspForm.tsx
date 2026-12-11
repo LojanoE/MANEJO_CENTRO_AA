@@ -6,7 +6,7 @@ import { useSettingsLive } from '../../hooks/useSettings'
 import PrintLayout from '../../components/print/PrintLayout'
 import { entryDisplaySections, entryFormLabel } from '../../utils/mspEntry'
 import { findProfessional, hcNumber } from '../../utils/clinicalPrint'
-import Msp002Sheet from './forms/Msp002Sheet'
+import Msp003Sheet from './forms/Msp003Sheet'
 import Msp005Sheet from './forms/Msp005Sheet'
 import Msp006Sheet from './forms/Msp006Sheet'
 import { Section, SheetTitle, TextBody } from './forms/primitives'
@@ -47,7 +47,7 @@ export default function PrintMspForm() {
 
   return (
     <PrintLayout title={`${entryFormLabel(entry)} — ${patient?.name ?? record.patientName}`}>
-      {entry.formType === '002' && <Msp002Sheet {...sheetProps} entry={entry} professional={professional} />}
+      {entry.formType === '002' && <Msp003Sheet {...sheetProps} entry={entry} professional={professional} />}
       {entry.formType === '005' && <Msp005Sheet {...sheetProps} entries={[entry]} professionals={professionals} />}
       {entry.formType === '006' && <Msp006Sheet {...sheetProps} entry={entry} professional={professional} />}
 

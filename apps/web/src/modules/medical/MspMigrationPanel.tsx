@@ -33,7 +33,7 @@ export default function MspMigrationPanel() {
     if (!preview || preview.toMigrate === 0) return
     const ok = await confirm({
       title: 'Ejecutar migración MSP',
-      message: `Se convertirán ${preview.toMigrate} entradas clásicas a los formularios MSP (002: ${preview.byForm['002']}, 005: ${preview.byForm['005']}). Los campos antiguos NO se borran y lo que no exista quedará en blanco. ¿Ya hizo el backup a Drive desde Configuración?`,
+      message: `Se convertirán ${preview.toMigrate} entradas clásicas a los formularios MSP (003: ${preview.byForm['002']}, 005: ${preview.byForm['005']}). Los campos antiguos NO se borran y lo que no exista quedará en blanco. ¿Ya hizo el backup a Drive desde Configuración?`,
     })
     if (!ok) return
     setLoading('run')
@@ -80,7 +80,7 @@ export default function MspMigrationPanel() {
         <div className="mt-5 grid grid-cols-2 sm:grid-cols-4 gap-3">
           <Stat label="Entradas totales" value={preview.totalEntries} />
           <Stat label="Ya en formato MSP" value={preview.alreadyMsp} />
-          <Stat label="Por migrar → MSP 002" value={preview.byForm['002']} accent="text-emerald-700" />
+          <Stat label="Por migrar → MSP 003" value={preview.byForm['002']} accent="text-emerald-700" />
           <Stat label="Por migrar → MSP 005" value={preview.byForm['005']} accent="text-blue-700" />
         </div>
       )}

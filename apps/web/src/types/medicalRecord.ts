@@ -12,11 +12,15 @@
 export type EntryType = 'Apertura' | 'Seguimiento' | 'Emergencia' | 'Evaluación pre-visita' | 'Alta médica'
 
 /** Formularios MSP que viven como entradas de la historia clínica.
- * (El 001 Admisión es de la ficha del paciente, no una entrada.) */
+ * (El 001 Admisión es de la ficha del paciente, no una entrada.)
+ *
+ * OJO: la clave `'002'` es hoy la hoja de HOSPITALIZACIÓN (SNS-MSP/HCU-form.003).
+ * El centro pasó de consulta externa (002) a hospitalización (003); la clave se
+ * mantiene para no reescribir las entradas ya guardadas en Firestore. */
 export type MspFormType = '002' | '005' | '006'
 
 export const MSP_FORM_LABELS: Record<MspFormType, string> = {
-  '002': 'Consulta Externa (MSP 002)',
+  '002': 'Hospitalización (MSP 003)',
   '005': 'Evolución y Prescripciones (MSP 005)',
   '006': 'Epicrisis (MSP 006)',
 }
@@ -61,7 +65,7 @@ export interface Prescripcion {
   administrado?: boolean
 }
 
-/** Sección F del formulario 002: constantes vitales y antropometría.
+/** Sección G del formulario 003: constantes vitales y antropometría.
  * Texto libre corto. Las tres últimas claves llegaron con el rediseño de la
  * Fase 1, así que las entradas anteriores no las tienen: leer siempre con `?? ''`. */
 export interface SignosVitales {
@@ -76,6 +80,9 @@ export interface SignosVitales {
   perimetroAbdominal?: string
   hemoglobinaCapilar?: string
   glucosaCapilar?: string
+  perimetroCefalico?: string
+  scoreMama?: string
+  otros?: string
 }
 
 export const EMPTY_SIGNOS_VITALES: SignosVitales = {
@@ -90,9 +97,13 @@ export const EMPTY_SIGNOS_VITALES: SignosVitales = {
   perimetroAbdominal: '',
   hemoglobinaCapilar: '',
   glucosaCapilar: '',
+  perimetroCefalico: '',
+  scoreMama: '',
+  otros: '',
 }
 
-/** En el orden de la sección F del formulario en papel. */
+/** En el orden de la sección G del formulario en papel; al final, las que el 003
+ * no tiene como columna (se imprimen en "Otros"). */
 export const SIGNOS_VITALES_LABELS: { key: keyof SignosVitales; label: string; hint?: string }[] = [
   { key: 'temperatura', label: 'Temperatura', hint: '°C' },
   { key: 'presionArterial', label: 'Presión arterial', hint: 'mmHg' },
@@ -101,10 +112,13 @@ export const SIGNOS_VITALES_LABELS: { key: keyof SignosVitales; label: string; h
   { key: 'peso', label: 'Peso', hint: 'kg' },
   { key: 'talla', label: 'Talla', hint: 'cm' },
   { key: 'imc', label: 'IMC', hint: 'kg/m²' },
+  { key: 'perimetroCefalico', label: 'Perímetro cefálico', hint: 'cm' },
+  { key: 'saturacionO2', label: 'Pulsioximetría', hint: '%' },
+  { key: 'scoreMama', label: 'Score mamá' },
   { key: 'perimetroAbdominal', label: 'Perímetro abdominal', hint: 'cm' },
   { key: 'hemoglobinaCapilar', label: 'Hemoglobina capilar', hint: 'g/dl' },
   { key: 'glucosaCapilar', label: 'Glucosa capilar', hint: 'mg/dl' },
-  { key: 'saturacionO2', label: 'Pulsioximetría', hint: '%' },
+  { key: 'otros', label: 'Otros' },
 ]
 
 /** Secciones C y D del 002: categorías que se marcan con X. Se guardan por su
@@ -122,6 +136,45 @@ export const ANTECEDENTES_CATEGORIAS = [
   'Otro',
 ] as const
 export type AntecedenteCategoria = (typeof ANTECEDENTES_CATEGORIAS)[number]
+
+/** Sección C del 003. Misma regla de marcado que la revisión de sistemas. */
+export const ANTECEDENTES_PERSONALES_003: { key: string; code: string; label: string }[] = [
+  { key: 'alergiaMedicamentos', code: '1', label: 'Alergia a medicamentos' },
+  { key: 'otrasAlergias', code: '2', label: 'Otras alergias' },
+  { key: 'vacunas', code: '3', label: 'Vacunas' },
+  { key: 'patologiasClinicas', code: '4', label: 'Patologías clínicas' },
+  { key: 'medicacionHabitual', code: '5', label: 'Medicación habitual' },
+  { key: 'quirurgicos', code: '6', label: 'Quirúrgicos' },
+  { key: 'habitos', code: '7', label: 'Hábitos' },
+  { key: 'condicionSocioeconomica', code: '8', label: 'Condición socio económica' },
+  { key: 'discapacidad', code: '9', label: 'Discapacidad' },
+  { key: 'religion', code: '10', label: 'Religión' },
+  { key: 'tipificacionSanguinea', code: '11', label: 'Tipificación sanguínea' },
+  { key: 'ginecoAndrologicos', code: '12', label: 'Gineco obstétricos y andrológicos' },
+]
+
+/** Casillas del ítem C.12 del 003, en el orden del papel. */
+export const GINECO_OBSTETRICOS_LABELS = [
+  { key: 'edadMenarquia', label: 'Edad menarquia' },
+  { key: 'edadMenopausia', label: 'Edad menopausia' },
+  { key: 'ciclos', label: 'Ciclos' },
+  { key: 'edadInicioVidaSexual', label: 'Edad inicio vida sexual' },
+  { key: 'gestas', label: 'Número gestas' },
+  { key: 'partos', label: 'Número partos' },
+  { key: 'abortos', label: 'Número abortos' },
+  { key: 'cesareas', label: 'Número cesáreas' },
+  { key: 'hijosVivos', label: 'Número hijos vivos' },
+  { key: 'fechaUltimaMenstruacion', label: 'Fecha última menstruación' },
+  { key: 'fechaUltimoParto', label: 'Fecha último parto' },
+  { key: 'fechaUltimaCitologia', label: 'Fecha última citología cervical' },
+  { key: 'fechaUltimaColposcopia', label: 'Fecha última colposcopía' },
+  { key: 'fechaUltimaMamografia', label: 'Fecha última mamografía' },
+  { key: 'planificacionFamiliar', label: 'Método de planificación familiar' },
+  { key: 'terapiaHormonal', label: 'Terapia hormonal' },
+  { key: 'fechaUltimoAntigenoProstatico', label: 'Fecha último antígeno prostático' },
+  { key: 'fechaUltimoEcoProstatico', label: 'Fecha último eco prostático' },
+] as const
+export type GinecoObstetricos = Partial<Record<(typeof GINECO_OBSTETRICOS_LABELS)[number]['key'], string>>
 
 export type TipoConsulta = 'Primera' | 'Subsecuente'
 
@@ -243,12 +296,18 @@ export interface RecordEntry {
   formType?: MspFormType
   title: string
 
-  // ── MSP 002: Consulta externa ──────────────────────────────
+  // ── MSP 003: Hospitalización (clave '002') ──────────────────────────────
   tipoConsulta?: TipoConsulta
   motivoConsulta?: string
   enfermedadActual?: string
   antecedentesPersonales?: string
+  /** Marcas del formulario 002; se conservan en los registros anteriores. */
   antecedentesPersonalesMarcados?: AntecedenteCategoria[]
+  /** Sección C del 003: clave presente = marcada, el texto es la descripción. */
+  antecedentesPersonalesMap?: Record<string, string>
+  ginecoObstetricos?: GinecoObstetricos
+  /** Sección I del 003. */
+  analisis?: string
   antecedentesFamiliares?: string
   antecedentesFamiliaresMarcados?: AntecedenteCategoria[]
   signosVitales?: SignosVitales

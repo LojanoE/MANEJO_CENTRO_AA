@@ -6,6 +6,8 @@ import {
   EXAMEN_FISICO_SISTEMICO,
   REVISION_SISTEMAS_LABELS,
   ANTECEDENTES_CATEGORIAS,
+  ANTECEDENTES_PERSONALES_003,
+  GINECO_OBSTETRICOS_LABELS,
   EMPTY_SIGNOS_VITALES,
   ESTADOS_EGRESO,
   TIPOS_EGRESO,
@@ -24,7 +26,7 @@ import ToggleChip from '../../components/ui/ToggleChip'
 
 /**
  * Secciones de los formularios MSP que viven en la historia clínica:
- * 002 (consulta), 005 (evolución) y 006 (epicrisis). Solo presentación: el
+ * hospitalización (003, clave '002'), 005 (evolución) y 006 (epicrisis). Solo presentación: el
  * estado vive en el padre, que recibe patches parciales vía `onChange`.
  *
  * Los títulos llevan las letras/números de las secciones del papel para que
@@ -305,52 +307,98 @@ export default function MspEntryFields({ form, onChange, allowFormSwitch = false
 
       {formType === '002' && (
         <>
-          <Section number="2" title="B · E — Motivo de consulta y problema actual">
-            <div>
-              <label className="form-label">Motivo de consulta</label>
-              <textarea
-                value={form.motivoConsulta ?? ''}
-                onChange={text('motivoConsulta')}
-                placeholder="Motivo principal por el que se atiende al paciente…"
-                className="form-textarea"
-              />
-            </div>
-            <div>
-              <label className="form-label">Enfermedad o problema actual</label>
-              <textarea
-                value={form.enfermedadActual ?? ''}
-                onChange={text('enfermedadActual')}
-                placeholder="Cronología, localización, características, intensidad, frecuencia, factores agravantes…"
-                className="form-textarea"
-              />
-            </div>
+          <Section number="B" title="Motivo de consulta" hint="La causa del problema en la versión del informante. Un motivo por línea.">
+            <textarea
+              value={form.motivoConsulta ?? ''}
+              onChange={text('motivoConsulta')}
+              placeholder="Motivo principal por el que se atiende al paciente…"
+              className="form-textarea"
+            />
           </Section>
 
-          <Section number="3" title="C · D — Antecedentes patológicos" hint="Marque las categorías presentes y describa.">
-            {(
-              [
-                ['antecedentesPersonalesMarcados', 'antecedentesPersonales', 'Personales', 'Datos clínico-quirúrgicos, obstétricos, alérgicos relevantes…'],
-                ['antecedentesFamiliaresMarcados', 'antecedentesFamiliares', 'Familiares', 'Antecedentes de consumo o enfermedad en la familia…'],
-              ] as const
-            ).map(([marcados, texto, label, placeholder]) => (
-              <div key={marcados} className="space-y-2">
-                <label className="form-label">Antecedentes {label.toLowerCase()}</label>
+          <Section number="C" title="Antecedentes patológicos personales" hint="Marque lo que corresponda y describa.">
+            <MarkableList
+              items={ANTECEDENTES_PERSONALES_003}
+              value={form.antecedentesPersonalesMap}
+              onChange={(next) => onChange({ antecedentesPersonalesMap: next as Record<string, string> })}
+              placeholder="Describa…"
+            />
+            {(form.antecedentesPersonalesMarcados ?? []).length > 0 && (
+              <div className="space-y-2">
+                <label className="form-label">Marcados en el formato anterior</label>
                 <div className="flex flex-wrap gap-2">
-                  {ANTECEDENTES_CATEGORIAS.map((c) => (
-                    <ToggleChip
-                      key={c}
-                      label={c}
-                      active={(form[marcados] ?? []).includes(c)}
-                      onClick={() => toggleAntecedente(marcados, c)}
-                    />
+                  {ANTECEDENTES_CATEGORIAS.filter((c) => (form.antecedentesPersonalesMarcados ?? []).includes(c)).map((c) => (
+                    <ToggleChip key={c} label={c} active onClick={() => toggleAntecedente('antecedentesPersonalesMarcados', c)} />
                   ))}
                 </div>
-                <textarea value={form[texto] ?? ''} onChange={text(texto)} placeholder={placeholder} className="form-textarea" />
               </div>
-            ))}
+            )}
+            <textarea
+              value={form.antecedentesPersonales ?? ''}
+              onChange={text('antecedentesPersonales')}
+              placeholder="Descripción de los antecedentes…"
+              className="form-textarea"
+            />
+            <details className="rounded-xl border border-slate-200 p-4">
+              <summary className="cursor-pointer text-sm font-bold text-slate-700">12. Gineco obstétricos y andrológicos</summary>
+              <div className="mt-4 grid grid-cols-1 md:grid-cols-3 gap-4">
+                {GINECO_OBSTETRICOS_LABELS.map(({ key, label }) => (
+                  <div key={key}>
+                    <label className="form-label">{label}</label>
+                    <input
+                      type={key.startsWith('fecha') ? 'date' : 'text'}
+                      value={form.ginecoObstetricos?.[key] ?? ''}
+                      onChange={(e) => onChange({ ginecoObstetricos: { ...form.ginecoObstetricos, [key]: e.target.value } })}
+                      className="form-input"
+                    />
+                  </div>
+                ))}
+              </div>
+            </details>
           </Section>
 
-          <Section number="4" title="F — Constantes vitales y antropometría" hint="El IMC se calcula solo con el peso y la talla.">
+          <Section number="D" title="Antecedentes patológicos familiares" hint="Marque las categorías presentes y describa.">
+            <div className="flex flex-wrap gap-2">
+              {ANTECEDENTES_CATEGORIAS.map((c) => (
+                <ToggleChip
+                  key={c}
+                  label={c}
+                  active={(form.antecedentesFamiliaresMarcados ?? []).includes(c)}
+                  onClick={() => toggleAntecedente('antecedentesFamiliaresMarcados', c)}
+                />
+              ))}
+            </div>
+            <textarea
+              value={form.antecedentesFamiliares ?? ''}
+              onChange={text('antecedentesFamiliares')}
+              placeholder="Antecedentes de consumo o enfermedad en la familia…"
+              className="form-textarea"
+            />
+          </Section>
+
+          <Section number="E" title="Enfermedad o problema actual">
+            <textarea
+              value={form.enfermedadActual ?? ''}
+              onChange={text('enfermedadActual')}
+              placeholder="Cronología, localización, características, intensidad, frecuencia, factores agravantes…"
+              className="form-textarea min-h-32"
+            />
+          </Section>
+
+          <Section
+            number="F"
+            title="Revisión actual de órganos y sistemas"
+            hint="Marque solo los sistemas con patología y describa. Lo no marcado se imprime sin X."
+          >
+            <MarkableList
+              items={REVISION_SISTEMAS_LABELS}
+              value={form.revisionSistemas as MarkMap | undefined}
+              onChange={(next) => onChange({ revisionSistemas: next })}
+              placeholder="Describa la patología…"
+            />
+          </Section>
+
+          <Section number="G" title="Constantes vitales y antropometría" hint="El IMC se calcula solo con el peso y la talla.">
             <div className="grid grid-cols-2 md:grid-cols-4 gap-4">
               {SIGNOS_VITALES_LABELS.map(({ key, label, hint }) => (
                 <div key={key}>
@@ -366,20 +414,7 @@ export default function MspEntryFields({ form, onChange, allowFormSwitch = false
             </div>
           </Section>
 
-          <Section
-            number="5"
-            title="G — Revisión actual de órganos y sistemas"
-            hint="Marque solo los sistemas con patología y describa. Lo no marcado se imprime sin X."
-          >
-            <MarkableList
-              items={REVISION_SISTEMAS_LABELS}
-              value={form.revisionSistemas as MarkMap | undefined}
-              onChange={(next) => onChange({ revisionSistemas: next })}
-              placeholder="Describa la patología…"
-            />
-          </Section>
-
-          <Section number="6" title="H — Examen físico" hint="Marque las regiones y sistemas con patología y describa.">
+          <Section number="H" title="Examen físico" hint="Marque las regiones y sistemas con patología y describa.">
             <div>
               <label className="form-label">Examen general / estado mental</label>
               <textarea
@@ -417,6 +452,10 @@ export default function MspEntryFields({ form, onChange, allowFormSwitch = false
                 />
               </div>
             )}
+          </Section>
+
+          <Section number="I" title="Análisis">
+            <textarea value={form.analisis ?? ''} onChange={text('analisis')} className="form-textarea min-h-28" />
           </Section>
         </>
       )}
@@ -525,7 +564,7 @@ export default function MspEntryFields({ form, onChange, allowFormSwitch = false
       )}
 
       {formType !== '006' && (
-        <Section number={formType === '002' ? '7' : '3'} title={formType === '002' ? 'I — Diagnósticos (CIE-10)' : 'Diagnósticos (CIE-10)'}>
+        <Section number={formType === '002' ? 'J' : '3'} title="Diagnósticos (CIE-10)">
           <DiagnosticosEditor list={form.diagnosticos ?? []} onChange={(l) => onChange({ diagnosticos: l })} />
         </Section>
       )}
@@ -639,8 +678,8 @@ export default function MspEntryFields({ form, onChange, allowFormSwitch = false
 
       {formType !== '006' && (
         <Section
-          number={formType === '002' ? '8' : '5'}
-          title={formType === '002' ? 'J — Plan de tratamiento y observaciones' : 'Plan y observaciones'}
+          number={formType === '002' ? 'K' : '5'}
+          title={formType === '002' ? 'Plan de tratamiento y observaciones' : 'Plan y observaciones'}
         >
           <div>
             <label className="form-label">Plan de tratamiento</label>

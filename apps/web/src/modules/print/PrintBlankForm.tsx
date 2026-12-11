@@ -7,7 +7,7 @@ import PrintLayout from '../../components/print/PrintLayout'
 import { findPrintableForm } from '../../config/printableForms'
 import { prefillValues } from '../../utils/clinicalPrint'
 import Msp001Sheet from './forms/Msp001Sheet'
-import Msp002Sheet from './forms/Msp002Sheet'
+import Msp003Sheet from './forms/Msp003Sheet'
 import Msp005Sheet from './forms/Msp005Sheet'
 import Msp006Sheet from './forms/Msp006Sheet'
 import BlankFormSheet from './forms/BlankFormSheet'
@@ -52,7 +52,7 @@ export default function PrintBlankForm() {
   return (
     <PrintLayout title={patient ? `${form.title} — ${patient.name}` : `${form.title} (en blanco)`}>
       {form.id === 'msp-001' && <Msp001Sheet {...sheetProps} />}
-      {form.id === 'msp-002' && <Msp002Sheet {...sheetProps} />}
+      {form.id === 'msp-002' && <Msp003Sheet {...sheetProps} />}
       {form.id === 'msp-006' && <Msp006Sheet {...sheetProps} />}
       {form.id === 'msp-005' && <Msp005Sheet {...sheetProps} entries={[]} professionals={professionals} blankRows={9} />}
       {form.template && (

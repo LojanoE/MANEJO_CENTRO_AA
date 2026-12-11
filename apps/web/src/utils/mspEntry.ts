@@ -3,6 +3,8 @@ import {
   SIGNOS_VITALES_LABELS,
   EXAMEN_FISICO_LABELS,
   REVISION_SISTEMAS_LABELS,
+  ANTECEDENTES_PERSONALES_003,
+  GINECO_OBSTETRICOS_LABELS,
   type AntecedenteCategoria,
   type DiagnosticoCie10,
   type RecordEntry,
@@ -22,7 +24,9 @@ const clean = (v: unknown): string => (typeof v === 'string' ? v.trim() : '')
 
 /** Etiqueta corta del formulario: "MSP 002", "MSP 005" o "Clásico". */
 export function entryFormBadge(entry: RecordEntry): string {
-  return entry.formType ? `MSP ${entry.formType}` : 'Clásico'
+  if (!entry.formType) return 'Clásico'
+  // La clave '002' es la hoja de hospitalización (form.003).
+  return `MSP ${entry.formType === '002' ? '003' : entry.formType}`
 }
 
 export function entryFormLabel(entry: RecordEntry): string {
@@ -85,6 +89,27 @@ export function observacionesText(entry: RecordEntry): string {
 export function antecedentesText(marcados: AntecedenteCategoria[] | undefined, texto: string | undefined): string {
   const checks = (marcados ?? []).join(', ')
   return [checks, clean(texto)].filter(Boolean).join('\n')
+}
+
+/** Sección C del 003: marcas con descripción, texto libre y marcas del formato anterior. */
+export function antecedentesPersonalesText(entry: RecordEntry): string {
+  const map = entry.antecedentesPersonalesMap
+  const marked = ANTECEDENTES_PERSONALES_003.filter(({ key }) => isMarked(map, key)).map(
+    ({ key, code, label }) => `${code}. ${label}: ${clean(map?.[key]) || 'sí'}`,
+  )
+  const previous = (entry.antecedentesPersonalesMarcados ?? []).join(', ')
+  return [...marked, previous && `Marcados (registro anterior): ${previous}`, clean(entry.antecedentesPersonales)]
+    .filter(Boolean)
+    .join('\n')
+}
+
+export function ginecoObstetricosText(entry: RecordEntry): string {
+  return GINECO_OBSTETRICOS_LABELS.map(({ key, label }) => {
+    const v = clean(entry.ginecoObstetricos?.[key])
+    return v ? `${label}: ${v}` : ''
+  })
+    .filter(Boolean)
+    .join(' · ')
 }
 
 /** Signos vitales como línea legible: "Temperatura: 36.5 · Presión arterial: 120/80 · …" */
@@ -206,11 +231,13 @@ export function entryDisplaySections(entry: RecordEntry): EntrySection[] {
     push('Tipo de consulta', clean(entry.tipoConsulta))
     push('Motivo de consulta', clean(entry.motivoConsulta))
     push('Enfermedad o problema actual', clean(entry.enfermedadActual))
-    push('Antecedentes personales', antecedentesText(entry.antecedentesPersonalesMarcados, entry.antecedentesPersonales))
+    push('Antecedentes personales', antecedentesPersonalesText(entry))
+    push('Gineco obstétricos y andrológicos', ginecoObstetricosText(entry))
     push('Antecedentes familiares', antecedentesText(entry.antecedentesFamiliaresMarcados, entry.antecedentesFamiliares))
     push('Constantes vitales', signosVitalesText(entry))
     push('Revisión de órganos y sistemas', revisionSistemasText(entry))
     push('Examen físico', examenFisicoText(entry))
+    push('Análisis', clean(entry.analisis))
   }
   if (entry.formType === '005') {
     push('Nota de evolución', clean(entry.evolucion))

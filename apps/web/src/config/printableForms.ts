@@ -76,8 +76,8 @@ export const PRINTABLE_FORMS: PrintableForm[] = [
   },
   {
     id: 'msp-002',
-    title: 'Historia clínica — consulta externa',
-    code: 'MSP 002',
+    title: 'Hospitalización — anamnesis y examen físico',
+    code: 'MSP 003',
     area: 'medica',
     step: 'evaluacion',
     icon: '🩺',
@@ -270,7 +270,7 @@ export function findPrintableForm(id: string | undefined): PrintableForm | undef
 /** Códigos oficiales de las hojas digitales (barra de título de la impresión). */
 export const MSP_SHEET_CODES = {
   '001': 'SNS-MSP / HCU-form.001 / 2008',
-  '002': 'SNS-MSP / HCU-form.002 / 2020',
+  '002': 'SNS-MSP / HCU-form.003 / 2021',
   '005': 'SNS-MSP / HCU-form.005 / 2020',
   '006': 'SNS-MSP / HCU-form.006 / 2008',
 } as const

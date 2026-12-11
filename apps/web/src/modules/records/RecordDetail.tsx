@@ -14,7 +14,7 @@ type Filter = 'todas' | MspFormType | 'clasico'
 
 const FILTERS: { id: Filter; label: string }[] = [
   { id: 'todas', label: 'Todas' },
-  { id: '002', label: 'MSP 002 · Consulta' },
+  { id: '002', label: 'MSP 003 · Hospitalización' },
   { id: '005', label: 'MSP 005 · Evolución' },
   { id: '006', label: 'MSP 006 · Epicrisis' },
   { id: 'clasico', label: 'Sin migrar' },
@@ -267,7 +267,7 @@ export default function RecordDetail() {
             <h3 className="font-bold text-slate-800 mb-3">Resumen del Historial</h3>
             <div className="space-y-2">
               <Row label="Total entradas" value={String(entries.length)} />
-              <Row label="Consultas (002)" value={String(sorted.filter((e) => e.formType === '002').length)} />
+              <Row label="Hospitalización (003)" value={String(sorted.filter((e) => e.formType === '002').length)} />
               <Row label="Evoluciones (005)" value={String(sorted.filter((e) => e.formType === '005').length)} />
               <Row label="Epicrisis (006)" value={epicrisis ? `Egreso ${epicrisis.fechaEgreso ?? epicrisis.date}` : 'Pendiente'} />
               <Row label="Primera visita" value={sorted[0]?.date ?? formatTimestamp(record.createdAt)} />

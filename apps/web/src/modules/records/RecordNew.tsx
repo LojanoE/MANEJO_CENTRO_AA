@@ -8,7 +8,7 @@ import { validateRecordEntryInput } from '../../schemas/medicalRecord'
 import MspEntryFields from './MspEntryFields'
 import { currentTimeHHMM } from '../../utils/clinicalPrint'
 
-/** Abrir una ficha = primera consulta, siempre formulario MSP 002. */
+/** Abrir una ficha = ingreso, siempre la hoja de hospitalización (MSP 003, clave '002'). */
 const EMPTY: RecordEntryInput = {
   recordId: '',
   date: todayISO(),
@@ -66,7 +66,7 @@ export default function RecordNew() {
         </button>
       </div>
       <div className="mb-6">
-        <h2 className="text-2xl font-bold text-slate-800">Abrir Historia Clínica · Consulta Externa (MSP 002)</h2>
+        <h2 className="text-2xl font-bold text-slate-800">Abrir Historia Clínica · Hospitalización (MSP 003)</h2>
         <p className="text-slate-500">{patient?.name ?? '—'} · Primera atención — Historia Clínica Única MSP</p>
       </div>
 
