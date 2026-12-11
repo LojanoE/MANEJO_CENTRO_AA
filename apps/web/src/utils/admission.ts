@@ -19,10 +19,10 @@ export function upperCaseNames<T extends Partial<Pick<Patient, (typeof NAME_KEYS
   return out
 }
 
-/** "Primer Segundo Paterno Materno"; '' mientras falte el primer nombre o el apellido paterno. */
+/** "Paterno Materno Primer Segundo" (apellidos y nombres); '' mientras falte el primer nombre o el apellido paterno. */
 export function composeName(p: Pick<Patient, 'firstName' | 'middleName' | 'fatherSurname' | 'motherSurname'>): string {
   if (!trim(p.firstName) || !trim(p.fatherSurname)) return ''
-  return [p.firstName, p.middleName, p.fatherSurname, p.motherSurname].map(trim).filter(Boolean).join(' ')
+  return [p.fatherSurname, p.motherSurname, p.firstName, p.middleName].map(trim).filter(Boolean).join(' ')
 }
 
 /** "APELLIDOS NOMBRES" como se escribe en los formularios MSP; sin partes separadas, el nombre completo. */

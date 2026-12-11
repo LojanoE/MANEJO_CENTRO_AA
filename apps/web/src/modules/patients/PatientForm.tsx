@@ -5,6 +5,7 @@ import { useProfessionals } from '../../hooks/useProfessionals'
 import type { Patient, PatientInput, PatientSex, PatientStatus, PatientStage } from '../../types/patient'
 import { validatePatientInput } from '../../schemas/patient'
 import { ageFromBirthDate } from '../../utils/date'
+import { composeName } from '../../utils/admission'
 
 interface PatientFormProps {
   open: boolean
@@ -18,6 +19,10 @@ const STATUSES: PatientStatus[] = ['Activo', 'Nuevo', 'Alta', 'Inactivo']
 
 const EMPTY: PatientInput = {
   name: '',
+  fatherSurname: '',
+  motherSurname: '',
+  firstName: '',
+  middleName: '',
   age: 18,
   stage: 'Fase 1',
   status: 'Nuevo',
@@ -42,6 +47,14 @@ const EMPTY: PatientInput = {
   photoUrl: null,
 }
 
+/** En el orden en que se escribe el nombre: apellidos y luego nombres. */
+const NAME_FIELDS = [
+  { key: 'fatherSurname', label: 'Apellido paterno', required: true },
+  { key: 'motherSurname', label: 'Apellido materno', required: false },
+  { key: 'firstName', label: 'Primer nombre', required: true },
+  { key: 'middleName', label: 'Segundo nombre', required: false },
+] as const
+
 function Section({ title, children }: { title: string; children: React.ReactNode }) {
   return (
     <div className="space-y-4">
@@ -64,6 +77,10 @@ export default function PatientForm({ open, editing, onClose, onSubmit }: Patien
     if (editing) {
       const {
         name,
+        fatherSurname,
+        motherSurname,
+        firstName,
+        middleName,
         age,
         stage,
         status,
@@ -89,6 +106,10 @@ export default function PatientForm({ open, editing, onClose, onSubmit }: Patien
       } = editing
       setForm({
         name,
+        fatherSurname: fatherSurname ?? '',
+        motherSurname: motherSurname ?? '',
+        firstName: firstName ?? '',
+        middleName: middleName ?? '',
         age,
         stage,
         status,
@@ -125,6 +146,7 @@ export default function PatientForm({ open, editing, onClose, onSubmit }: Patien
     try {
       const payload: PatientInput = {
         ...form,
+        name: composeName(form) || form.name,
         age: form.birthDate ? ageFromBirthDate(form.birthDate) : Number(form.age) || 0,
       }
       const validationError = validatePatientInput(payload)
@@ -142,6 +164,10 @@ export default function PatientForm({ open, editing, onClose, onSubmit }: Patien
   }
 
   const inputCls = 'form-input min-h-[44px]'
+  // Paciente registrado antes con el nombre en un solo campo: sigue siendo editable
+  // y los apellidos y nombres separados son opcionales.
+  const oldFullName = Boolean(editing && !editing.fatherSurname && !editing.firstName)
+  const composed = composeName(form)
   const textareaCls = 'form-textarea'
 
   return (
@@ -163,14 +189,28 @@ export default function PatientForm({ open, editing, onClose, onSubmit }: Patien
 
         <Section title="Datos personales">
           <div className="grid grid-cols-1 lg:grid-cols-2 gap-4">
-            <div>
-              <label className="form-label">Nombre completo *</label>
+            {NAME_FIELDS.map(({ key, label, required }) => (
+              <div key={key}>
+                <label className="form-label">
+                  {label}
+                  {required && !oldFullName && ' *'}
+                </label>
+                <input
+                  required={required && !oldFullName}
+                  value={form[key] ?? ''}
+                  onChange={(e) => setForm({ ...form, [key]: e.target.value })}
+                  className={`${inputCls} uppercase`}
+                />
+              </div>
+            ))}
+            <div className="lg:col-span-2">
+              <label className="form-label">Nombre completo (apellidos y nombres)</label>
               <input
-                required
-                value={form.name}
+                value={composed || form.name}
+                readOnly={!oldFullName || Boolean(composed)}
                 onChange={(e) => setForm({ ...form, name: e.target.value })}
-                className={`${inputCls} uppercase placeholder:normal-case`}
-                placeholder="Ej. Juan Pérez"
+                className={`${inputCls} uppercase read-only:bg-slate-50 read-only:text-slate-500`}
+                placeholder="Se arma solo con los apellidos y nombres"
               />
             </div>
             <div>
