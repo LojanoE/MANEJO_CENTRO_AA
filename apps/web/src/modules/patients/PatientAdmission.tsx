@@ -289,12 +289,12 @@ export default function PatientAdmission() {
           )}
           <div className="space-y-6">
             <Group title="Identificación">
-              <Field label="Apellido paterno">{text('fatherSurname')}</Field>
-              <Field label="Apellido materno">{text('motherSurname')}</Field>
-              <Field label="Primer nombre">{text('firstName')}</Field>
-              <Field label="Segundo nombre">{text('middleName')}</Field>
+              <Field label="Apellido paterno">{text('fatherSurname', { className: 'form-input uppercase disabled:text-slate-500' })}</Field>
+              <Field label="Apellido materno">{text('motherSurname', { className: 'form-input uppercase disabled:text-slate-500' })}</Field>
+              <Field label="Primer nombre">{text('firstName', { className: 'form-input uppercase disabled:text-slate-500' })}</Field>
+              <Field label="Segundo nombre">{text('middleName', { className: 'form-input uppercase disabled:text-slate-500' })}</Field>
               <Field label="Nombre para mostrar" span={2}>
-                {text('name', { required: true })}
+                {text('name', { required: true, className: 'form-input uppercase disabled:text-slate-500' })}
                 <p className="mt-1 text-xs text-slate-400">Se arma solo al llenar nombres y apellidos.</p>
               </Field>
               <Field label="Cédula">{text('idCard', { inputMode: 'numeric' })}</Field>

@@ -7,6 +7,18 @@ export const MARITAL_STATUS_OPTIONS = ['Soltero/a', 'Casado/a', 'Divorciado/a', 
 
 const trim = (v: string | undefined) => v?.trim() ?? ''
 
+const NAME_KEYS = ['name', 'firstName', 'middleName', 'fatherSurname', 'motherSurname'] as const
+
+/** El nombre del paciente se guarda siempre en MAYÚSCULAS (completo y por partes). */
+export function upperCaseNames<T extends Partial<Pick<Patient, (typeof NAME_KEYS)[number]>>>(input: T): T {
+  const out = { ...input }
+  for (const key of NAME_KEYS) {
+    const value = out[key]
+    if (typeof value === 'string') out[key] = value.toLocaleUpperCase('es') as T[typeof key]
+  }
+  return out
+}
+
 /** "Primer Segundo Paterno Materno"; '' mientras falte el primer nombre o el apellido paterno. */
 export function composeName(p: Pick<Patient, 'firstName' | 'middleName' | 'fatherSurname' | 'motherSurname'>): string {
   if (!trim(p.firstName) || !trim(p.fatherSurname)) return ''

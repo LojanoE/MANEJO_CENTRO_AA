@@ -1,3 +1,4 @@
+import { upperCaseNames } from '../utils/admission'
 import { useCallback } from 'react'
 import { usePatientsContext } from '../contexts/PatientsContext'
 import { useProfessionals } from './useProfessionals'
@@ -46,7 +47,7 @@ export function usePatients() {
     async (input: PatientInput) => {
       const user = useAuthStore.getState().user
       const data: NewPatient = {
-        ...input,
+        ...upperCaseNames(input),
         admittedByName: input.admittedByName || user?.name || '',
         assignedDoctorName: resolveDoctorName(input.assignedDoctorId),
         status: input.status || 'Nuevo',
@@ -68,7 +69,7 @@ export function usePatients() {
       }
       await logActivity({
         type: 'new_patient',
-        message: `Paciente ingresado: ${input.name}`,
+        message: `Paciente ingresado: ${data.name}`,
         submessage: `${input.stage} · ${user?.name ?? ''}`,
         refId: id,
         color: 'bg-blue-500',
@@ -81,7 +82,7 @@ export function usePatients() {
 
   const update = useCallback(
     async (id: string, patch: Partial<PatientInput>) => {
-      const data: Partial<NewPatient> = { ...patch }
+      const data: Partial<NewPatient> = upperCaseNames(patch)
       if ('assignedDoctorId' in patch) {
         data.assignedDoctorName = resolveDoctorName(patch.assignedDoctorId)
       }

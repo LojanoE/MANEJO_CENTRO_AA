@@ -169,7 +169,7 @@ export default function PatientForm({ open, editing, onClose, onSubmit }: Patien
                 required
                 value={form.name}
                 onChange={(e) => setForm({ ...form, name: e.target.value })}
-                className={inputCls}
+                className={`${inputCls} uppercase placeholder:normal-case`}
                 placeholder="Ej. Juan Pérez"
               />
             </div>

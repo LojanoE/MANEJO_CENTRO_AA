@@ -53,6 +53,7 @@ function normalizeName(value: unknown): string {
   return toString(value)
     .replace(/\s+/g, ' ')
     .trim()
+    .toLocaleUpperCase('es')
 }
 
 export function parsePatientExcel(file: ArrayBuffer): ParsedPatient[] {
