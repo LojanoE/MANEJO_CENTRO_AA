@@ -12,6 +12,7 @@ import {
   antecedentesText,
   antecedentesPersonalesText,
   ginecoObstetricosText,
+  marcasCorporalesText,
   examenFisicoText,
   prescripcionesText,
 } from './mspEntry'
@@ -63,6 +64,7 @@ export function exportDossiersToExcel(dossiers: PatientDossier[], filename: stri
       antecedentesFamiliares: antecedentesText(e.antecedentesFamiliaresMarcados, e.antecedentesFamiliares),
       signosVitales: signosVitalesText(e),
       examenFisico: examenFisicoText(e),
+      marcasCorporales: marcasCorporalesText(e),
       analisis: clean(e.analisis),
       diagnosticos: diagnosticosText(e),
       evolucion: evolucionText(e),

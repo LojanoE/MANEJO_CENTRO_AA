@@ -14,7 +14,8 @@ import type { Patient } from '../../../types/patient'
 import type { Professional } from '../../../types/professional'
 import { MSP_SHEET_CODES } from '../../../config/printableForms'
 import { clean, hcNumber, sexLabel } from '../../../utils/clinicalPrint'
-import { antecedentesPersonalesText, isMarked } from '../../../utils/mspEntry'
+import { antecedentesPersonalesText, isMarked, marcasCorporalesText } from '../../../utils/mspEntry'
+import BodyMap from '../../../components/ui/BodyMap'
 import { surnamesFirst } from '../../../utils/admission'
 import { CellGrid, CheckLabel, Mark, Section, SheetTitle, TextBody } from './primitives'
 
@@ -284,7 +285,16 @@ export default function Msp003Sheet({ entry, patient, record, professional, cent
               <CodedGrid cols={2} items={EXAMEN_FISICO_SISTEMICO} map={examen} />
             </div>
           </div>
-          <TextBody blank={blank} value={examenDescripcion} lines={5} />
+          <div className="grid grid-cols-[1fr_auto] border-t border-slate-400">
+            <TextBody
+              blank={blank}
+              value={[examenDescripcion, entry ? marcasCorporalesText(entry) : ''].filter(Boolean).join('\n')}
+              lines={7}
+            />
+            <div className="border-l border-slate-400 px-1 py-1">
+              <BodyMap marcas={entry?.marcasCorporales ?? []} compact />
+            </div>
+          </div>
         </Section>
 
         <Section letter="I" title="Análisis">

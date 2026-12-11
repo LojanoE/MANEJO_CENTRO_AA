@@ -19,10 +19,12 @@ import {
   type Prescripcion,
   type SignosVitales,
   type TipoConsulta,
+  VISTAS_CORPORALES,
 } from '../../types/medicalRecord'
 import { computeImc } from '../../utils/clinicalPrint'
 import { daysBetween } from '../../utils/date'
 import ToggleChip from '../../components/ui/ToggleChip'
+import BodyMap from '../../components/ui/BodyMap'
 
 /**
  * Secciones de los formularios MSP que viven en la historia clínica:
@@ -228,6 +230,7 @@ export default function MspEntryFields({ form, onChange, allowFormSwitch = false
   const prescripciones = form.prescripciones ?? []
   const signos: SignosVitales = { ...EMPTY_SIGNOS_VITALES, ...form.signosVitales }
   const examen = (form.examenFisico ?? {}) as MarkMap
+  const marcas = form.marcasCorporales ?? []
   const diasEstada = daysBetween(form.fechaIngreso, form.fechaEgreso)
 
   const text =
@@ -455,6 +458,33 @@ export default function MspEntryFields({ form, onChange, allowFormSwitch = false
                 />
               </div>
             )}
+            <div className="space-y-3">
+              <p className="form-label">Dibujo corporal</p>
+              <p className="text-xs text-slate-500">Toque el dibujo donde está el hallazgo (herida, cicatriz, tatuaje, moretón…) y descríbalo abajo.</p>
+              <BodyMap marcas={marcas} onChange={(next) => onChange({ marcasCorporales: next })} />
+              {marcas.map((m, i) => (
+                <div key={i} className="flex items-center gap-3">
+                  <span className="rounded-full bg-red-600 px-2 py-0.5 text-xs font-bold text-white">{i + 1}</span>
+                  <span className="w-32 shrink-0 text-xs font-semibold text-slate-500">
+                    {VISTAS_CORPORALES.find((v) => v.key === m.vista)?.label}
+                  </span>
+                  <input
+                    value={m.nota}
+                    onChange={(e) => onChange({ marcasCorporales: marcas.map((x, j) => (j === i ? { ...x, nota: e.target.value } : x)) })}
+                    placeholder="Ej: herida cortante de 3 cm"
+                    className="form-input"
+                  />
+                  <button
+                    type="button"
+                    onClick={() => onChange({ marcasCorporales: marcas.filter((_, j) => j !== i) })}
+                    className="rounded-lg p-2 text-slate-400 hover:bg-red-50 hover:text-red-600 transition"
+                    title="Quitar marca"
+                  >
+                    ✕
+                  </button>
+                </div>
+              ))}
+            </div>
           </Section>
 
           <Section number="I" title="Análisis">

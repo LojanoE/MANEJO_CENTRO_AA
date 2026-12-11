@@ -5,6 +5,7 @@ import {
   REVISION_SISTEMAS_LABELS,
   ANTECEDENTES_PERSONALES_003,
   GINECO_OBSTETRICOS_LABELS,
+  VISTAS_CORPORALES,
   type AntecedenteCategoria,
   type DiagnosticoCie10,
   type RecordEntry,
@@ -100,6 +101,16 @@ export function antecedentesPersonalesText(entry: RecordEntry): string {
   const previous = (entry.antecedentesPersonalesMarcados ?? []).join(', ')
   return [...marked, previous && `Marcados (registro anterior): ${previous}`, clean(entry.antecedentesPersonales)]
     .filter(Boolean)
+    .join('\n')
+}
+
+/** Marcas del dibujo corporal: "Marca 1 (Frente): herida en antebrazo". */
+export function marcasCorporalesText(entry: Pick<RecordEntry, 'marcasCorporales'>): string {
+  return (entry.marcasCorporales ?? [])
+    .map((m, i) => {
+      const vista = VISTAS_CORPORALES.find((v) => v.key === m.vista)?.label ?? m.vista
+      return `Marca ${i + 1} (${vista}): ${clean(m.nota) || 'sin descripción'}`
+    })
     .join('\n')
 }
 
@@ -237,6 +248,7 @@ export function entryDisplaySections(entry: RecordEntry): EntrySection[] {
     push('Constantes vitales', signosVitalesText(entry))
     push('Revisión de órganos y sistemas', revisionSistemasText(entry))
     push('Examen físico', examenFisicoText(entry))
+    push('Marcas en el dibujo corporal', marcasCorporalesText(entry))
     push('Análisis', clean(entry.analisis))
   }
   if (entry.formType === '005') {

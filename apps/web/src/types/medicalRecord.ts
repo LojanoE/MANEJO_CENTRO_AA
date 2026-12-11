@@ -176,6 +176,23 @@ export const GINECO_OBSTETRICOS_LABELS = [
 ] as const
 export type GinecoObstetricos = Partial<Record<(typeof GINECO_OBSTETRICOS_LABELS)[number]['key'], string>>
 
+/** Sección H del 003: dibujos del cuerpo donde se señalan hallazgos. */
+export const VISTAS_CORPORALES = [
+  { key: 'frente', label: 'Frente' },
+  { key: 'espalda', label: 'Espalda' },
+  { key: 'lateralDerecho', label: 'Lateral derecho' },
+  { key: 'lateralIzquierdo', label: 'Lateral izquierdo' },
+] as const
+export type VistaCorporal = (typeof VISTAS_CORPORALES)[number]['key']
+
+/** Punto marcado sobre un dibujo; `x`/`y` en porcentaje del dibujo. */
+export interface MarcaCorporal {
+  vista: VistaCorporal
+  x: number
+  y: number
+  nota: string
+}
+
 export type TipoConsulta = 'Primera' | 'Subsecuente'
 
 /** Sección G del 002: revisión actual de órganos y sistemas. */
@@ -308,6 +325,8 @@ export interface RecordEntry {
   ginecoObstetricos?: GinecoObstetricos
   /** Sección I del 003. */
   analisis?: string
+  /** Sección H del 003: marcas sobre los dibujos del cuerpo. */
+  marcasCorporales?: MarcaCorporal[]
   antecedentesFamiliares?: string
   antecedentesFamiliaresMarcados?: AntecedenteCategoria[]
   signosVitales?: SignosVitales
