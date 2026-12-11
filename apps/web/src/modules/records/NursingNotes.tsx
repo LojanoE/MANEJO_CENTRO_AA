@@ -4,6 +4,7 @@ import { usePermissions } from '../../hooks/usePermissions'
 import { useToast } from '../../components/ui/ToastProvider'
 import { useConfirm } from '../../components/ui/ConfirmProvider'
 import { prescripcionText } from '../../utils/mspEntry'
+import DeliverModal from '../pharmacy/DeliverModal'
 import type { NotaEnfermeria, RecordEntry } from '../../types/medicalRecord'
 
 /**
@@ -12,14 +13,17 @@ import type { NotaEnfermeria, RecordEntry } from '../../types/medicalRecord'
  * puede eliminar registros (admin) la puede quitar.
  */
 export default function NursingNotes({ entry }: { entry: RecordEntry }) {
-  const { addNursingNote, removeNursingNote, setAdministrado } = useRecords()
+  const { records, addNursingNote, removeNursingNote, setAdministrado } = useRecords()
   const { can } = usePermissions()
   const toast = useToast()
   const confirm = useConfirm()
   const [text, setText] = useState('')
   const [saving, setSaving] = useState(false)
+  const [delivering, setDelivering] = useState<number | null>(null)
 
   const canAnnotate = can('records', 'annotate')
+  const canDeliver = canAnnotate && can('pharmacy', 'edit')
+  const patientId = records.find((r) => r.id === entry.recordId)?.patientId
   const notes = entry.notasEnfermeria ?? []
   const prescripciones = (entry.prescripciones ?? []).map((p, i) => ({ p, i })).filter(({ p }) => p.medicamento?.trim())
 
@@ -62,16 +66,23 @@ export default function NursingNotes({ entry }: { entry: RecordEntry }) {
         <div className="space-y-1.5">
           <p className="text-xs font-bold uppercase text-slate-500">Administración de lo prescrito</p>
           {prescripciones.map(({ p, i }) => (
-            <label key={i} className="flex items-start gap-2 text-sm text-slate-700">
-              <input
-                type="checkbox"
-                checked={p.administrado ?? false}
-                disabled={!canAnnotate}
-                onChange={(e) => handleAdministrado(i, e.target.checked)}
-                className="mt-0.5 h-4 w-4 rounded text-red-600 focus:ring-red-500"
-              />
-              <span className={p.administrado ? 'font-semibold text-red-700' : ''}>{prescripcionText(p)}</span>
-            </label>
+            <div key={i} className="flex flex-wrap items-start justify-between gap-2">
+              <label className="flex flex-1 items-start gap-2 text-sm text-slate-700">
+                <input
+                  type="checkbox"
+                  checked={p.administrado ?? false}
+                  disabled={!canAnnotate}
+                  onChange={(e) => handleAdministrado(i, e.target.checked)}
+                  className="mt-0.5 h-4 w-4 rounded text-red-600 focus:ring-red-500"
+                />
+                <span className={p.administrado ? 'font-semibold text-red-700' : ''}>{prescripcionText(p)}</span>
+              </label>
+              {canDeliver && patientId && (
+                <button type="button" onClick={() => setDelivering(i)} className="rounded-lg bg-emerald-600 px-3 py-1.5 text-xs font-bold text-white hover:bg-emerald-700">
+                  💊 Entregar
+                </button>
+              )}
+            </div>
           ))}
         </div>
       )}
@@ -113,6 +124,9 @@ export default function NursingNotes({ entry }: { entry: RecordEntry }) {
             {saving ? 'Guardando…' : '+ Agregar nota'}
           </button>
         </div>
+      )}
+      {delivering !== null && patientId && (
+        <DeliverModal patientId={patientId} prescription={{ entry, index: delivering }} onClose={() => setDelivering(null)} />
       )}
     </div>
   )

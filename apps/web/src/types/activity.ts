@@ -15,6 +15,7 @@ export interface ActivityEntry {
     | 'new_task'
     | 'task_done'
     | 'new_record'
+    | 'inventory'
     | 'new_expense'
     | 'db_admin_edit'
     | 'db_admin_delete'

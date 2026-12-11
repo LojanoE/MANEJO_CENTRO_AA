@@ -26,6 +26,7 @@ import { computeImc } from '../../utils/clinicalPrint'
 import { daysBetween } from '../../utils/date'
 import ToggleChip from '../../components/ui/ToggleChip'
 import BodyMap from '../../components/ui/BodyMap'
+import MedicationOptions from '../pharmacy/MedicationOptions'
 
 /**
  * Secciones de los formularios MSP que viven en la historia clínica:
@@ -619,6 +620,7 @@ export default function MspEntryFields({ form, onChange, allowFormSwitch = false
           title="Prescripciones e indicaciones"
           hint="Marque 'Administrado' cuando se aplicó el fármaco o dispositivo: en la hoja 005 se imprime en rojo."
         >
+          <MedicationOptions id="stock-medications" />
           {prescripciones.length === 0 && <p className="text-sm text-slate-400">Sin prescripciones registradas.</p>}
           <div className="space-y-3">
             {prescripciones.map((p, idx) => (
@@ -651,6 +653,7 @@ export default function MspEntryFields({ form, onChange, allowFormSwitch = false
                     <input
                       value={p.medicamento}
                       onChange={(e) => setPrescripcion(idx, { medicamento: e.target.value })}
+                      list="stock-medications"
                       className="form-input"
                     />
                   </div>

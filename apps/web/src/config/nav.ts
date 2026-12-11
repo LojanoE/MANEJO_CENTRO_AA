@@ -56,6 +56,7 @@ const ALL_ITEMS: NavItem[] = [
     icon: '🩺',
     labelByRole: { medico: 'Área Médica' },
   },
+  { id: 'pharmacy', moduleId: 'pharmacy', label: 'Medicación', icon: '💊' },
   { id: 'psychology', moduleId: 'psychology', label: 'Psicología', icon: '🧠' },
   { id: 'social', moduleId: 'social', label: 'Trabajo Social', icon: '🏠' },
   { id: 'occupational', moduleId: 'occupational', label: 'Terapia Ocupacional', icon: '🧩' },

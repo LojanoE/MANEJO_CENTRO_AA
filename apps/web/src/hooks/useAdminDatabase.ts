@@ -23,6 +23,8 @@ export const ADMIN_COLLECTIONS = [
   'expenses',
   'visits',
   'medicalAuths',
+  'medications',
+  'medicationMovements',
   'medicalRecords',
   'tasks',
   'settings',

@@ -179,6 +179,8 @@ export async function exportBackupToDrive(): Promise<{ ok: boolean; date: string
     'payments',
     'visits',
     'medicalAuths',
+    'medications',
+    'medicationMovements',
     'medicalRecords',
     'tasks',
     'settings',

@@ -19,6 +19,8 @@ const LABELS: Record<AdminCollection, string> = {
   expenses: 'Gastos',
   visits: 'Visitas',
   medicalAuths: 'Autorizaciones médicas',
+  medications: 'Medicación (stock)',
+  medicationMovements: 'Medicación (movimientos)',
   medicalRecords: 'Fichas médicas',
   tasks: 'Tareas',
   settings: 'Configuración',

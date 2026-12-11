@@ -10,6 +10,7 @@ import Patients from './modules/patients/Patients'
 import PatientDetail from './modules/patients/PatientDetail'
 import PatientAdmission from './modules/patients/PatientAdmission'
 import Finances from './modules/finances/Finances'
+import Pharmacy from './modules/pharmacy/Pharmacy'
 import Visits from './modules/visits/Visits'
 import MedicalAuths from './modules/medical/MedicalAuths'
 import MedicalHome from './modules/medical/MedicalHome'
@@ -101,6 +102,7 @@ function App() {
                 <Route path="/patients/:patientId" element={<PatientDetail />} />
                 <Route path="/patients/:patientId/admision" element={<PatientAdmission />} />
                 <Route path="/finances" element={<RoleGuard module="finances"><Finances /></RoleGuard>} />
+                <Route path="/pharmacy" element={<RoleGuard module="pharmacy"><Pharmacy /></RoleGuard>} />
                 <Route path="/visits" element={<Visits />} />
                 <Route path="/medical" element={<MedicalHome />} />
                 <Route path="/medical/autorizaciones" element={<MedicalAuths />} />

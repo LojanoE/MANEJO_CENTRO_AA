@@ -33,6 +33,8 @@ export type ModuleId =
   | 'worklog'
   | 'admin-database'
   | 'settings'
+  /** Inventario de medicamentos e insumos. */
+  | 'pharmacy'
 
 /**
  * Además del CRUD básico, las acciones específicas cubren afordancias que no
@@ -83,6 +85,7 @@ export const PERMISSIONS: Record<Role, Record<ModuleId, ModulePermissions>> = {
     'weekly-report': { view: true },
     worklog: { view: true, create: true, edit: true, delete: true },
     'admin-database': { view: true, edit: true, delete: true, backup: true },
+    pharmacy: { view: true, create: true, edit: true, delete: true },
     settings: { view: true, edit: true },
   },
   medico: {
@@ -106,6 +109,7 @@ export const PERMISSIONS: Record<Role, Record<ModuleId, ModulePermissions>> = {
     'weekly-report': { view: true },
     worklog: { view: true, create: true, edit: true, delete: true },
     'admin-database': NONE,
+    pharmacy: { view: true, create: true, edit: true },
     settings: NONE,
   },
   psicologo: {
@@ -126,6 +130,7 @@ export const PERMISSIONS: Record<Role, Record<ModuleId, ModulePermissions>> = {
     'weekly-report': { view: true },
     worklog: { view: true, create: true, edit: true, delete: true },
     'admin-database': NONE,
+    pharmacy: NONE,
     settings: NONE,
   },
   trabajo_social: {
@@ -147,6 +152,7 @@ export const PERMISSIONS: Record<Role, Record<ModuleId, ModulePermissions>> = {
     'weekly-report': { view: true },
     worklog: { view: true, create: true, edit: true, delete: true },
     'admin-database': NONE,
+    pharmacy: NONE,
     settings: NONE,
   },
   terapia_ocupacional: {
@@ -167,6 +173,7 @@ export const PERMISSIONS: Record<Role, Record<ModuleId, ModulePermissions>> = {
     'weekly-report': { view: true },
     worklog: { view: true, create: true, edit: true, delete: true },
     'admin-database': NONE,
+    pharmacy: NONE,
     settings: NONE,
   },
   administrativo: {
@@ -192,6 +199,7 @@ export const PERMISSIONS: Record<Role, Record<ModuleId, ModulePermissions>> = {
     'weekly-report': { view: true },
     worklog: NONE,
     'admin-database': NONE,
+    pharmacy: NONE,
     settings: NONE,
   },
   enfermeria: {
@@ -213,6 +221,7 @@ export const PERMISSIONS: Record<Role, Record<ModuleId, ModulePermissions>> = {
     'weekly-report': NONE,
     worklog: { view: true, create: true, edit: true, delete: true },
     'admin-database': NONE,
+    pharmacy: { view: true, create: true, edit: true },
     settings: NONE,
   },
 }

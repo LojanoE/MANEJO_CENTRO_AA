@@ -98,6 +98,8 @@ export async function exportBackupToStorage(): Promise<{ ok: boolean; date: stri
     'payments',
     'visits',
     'medicalAuths',
+    'medications',
+    'medicationMovements',
     'medicalRecords',
     'tasks',
     'settings',
