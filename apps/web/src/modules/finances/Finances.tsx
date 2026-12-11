@@ -3,15 +3,27 @@ import { usePayments } from '../../hooks/usePayments'
 import { useExpenses } from '../../hooks/useExpenses'
 import { useSettings, useSettingsLive } from '../../hooks/useSettings'
 import { useToast } from '../../components/ui/ToastProvider'
+import { exportFinancesToExcel } from '../../utils/financesExcel'
+import { toLocalISODate } from '../../utils/date'
 import Incomes from './Incomes'
 import Expenses from '../expenses/Expenses'
 
 type Tab = 'incomes' | 'expenses'
 
+/** First and last day of the current month, in local time. */
+function currentMonth() {
+  const now = new Date()
+  return {
+    from: toLocalISODate(new Date(now.getFullYear(), now.getMonth(), 1)),
+    to: toLocalISODate(new Date(now.getFullYear(), now.getMonth() + 1, 0)),
+  }
+}
+
 export default function Finances() {
   const [tab, setTab] = useState<Tab>('incomes')
-  const { payments } = usePayments()
-  const { expenses } = useExpenses()
+  const { payments, loading: loadingPayments } = usePayments()
+  const { expenses, loading: loadingExpenses } = useExpenses()
+  const [range, setRange] = useState(currentMonth)
 
   const toast = useToast()
   const { settings } = useSettingsLive()
@@ -41,11 +53,54 @@ export default function Finances() {
     }
   }
 
+  function downloadExcel() {
+    if (range.from && range.to && range.from > range.to) {
+      toast.error('La fecha "Desde" no puede ser mayor que "Hasta"')
+      return
+    }
+    try {
+      const downloaded = exportFinancesToExcel(payments, expenses, { ...range, openingBalance: opening })
+      if (downloaded) toast.success('Excel descargado')
+      else toast.error('No hay movimientos en ese rango')
+    } catch {
+      toast.error('No se pudo generar el Excel')
+    }
+  }
+
   return (
     <div>
-      <div className="mb-6">
-        <h2 className="text-2xl font-bold text-slate-800">Finanzas</h2>
-        <p className="text-slate-500">Ingresos, egresos y saldo del centro</p>
+      <div className="mb-6 flex flex-wrap items-end justify-between gap-4">
+        <div>
+          <h2 className="text-2xl font-bold text-slate-800">Finanzas</h2>
+          <p className="text-slate-500">Ingresos, egresos y saldo del centro</p>
+        </div>
+        <div className="flex w-full flex-wrap items-center gap-3 sm:w-auto">
+          <label className="flex w-full items-center gap-2 text-xs text-slate-500 sm:w-auto">
+            Desde
+            <input
+              type="date"
+              value={range.from}
+              onChange={(e) => setRange({ ...range, from: e.target.value })}
+              className="form-input"
+            />
+          </label>
+          <label className="flex w-full items-center gap-2 text-xs text-slate-500 sm:w-auto">
+            Hasta
+            <input
+              type="date"
+              value={range.to}
+              onChange={(e) => setRange({ ...range, to: e.target.value })}
+              className="form-input"
+            />
+          </label>
+          <button
+            onClick={downloadExcel}
+            disabled={loadingPayments || loadingExpenses}
+            className="btn-primary w-full sm:w-auto"
+          >
+            📥 Descargar Excel
+          </button>
+        </div>
       </div>
 
       <div className="mb-6 grid grid-cols-1 sm:grid-cols-3 gap-4">
