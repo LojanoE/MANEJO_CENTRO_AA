@@ -17,8 +17,17 @@ interface Props {
   prescription?: { entry: RecordEntry; index: number }
 }
 
-/** Primera palabra del medicamento prescrito, para sugerir el producto. */
 const firstWord = (s: string) => s.trim().split(/\s+/)[0]?.toLowerCase() ?? ''
+
+/** Producto que se puede preseleccionar sin riesgo: el de nombre idéntico o, si no,
+ * el ÚNICO que empieza igual. Con dudas ("Digeril" / "Digeril Forte") elige la persona. */
+function suggest(list: Medication[], prescribed: string): Medication | undefined {
+  if (!prescribed.trim()) return undefined
+  const exact = list.find((m) => m.name.trim().toLowerCase() === prescribed.trim().toLowerCase())
+  if (exact) return exact
+  const similar = list.filter((m) => firstWord(m.name) === firstWord(prescribed))
+  return similar.length === 1 ? similar[0] : undefined
+}
 
 /** Se monta solo mientras está abierto, así empieza siempre en blanco. */
 export default function DeliverModal({ onClose, medicationId, patientId, prescription }: Props) {
@@ -34,7 +43,7 @@ export default function DeliverModal({ onClose, medicationId, patientId, prescri
   const [note, setNote] = useState('')
   const [saving, setSaving] = useState(false)
 
-  const suggested = prescribed ? medications.find((m) => firstWord(m.name) === firstWord(prescribed)) : undefined
+  const suggested = suggest(medications, prescribed)
   const med: Medication | undefined = medications.find((m) => m.id === (chosen || suggested?.id))
   const expired = Boolean(med?.expiryDate && med.expiryDate < toLocalISODate(new Date()))
   const patientName = patients.find((p) => p.id === patient)?.name
