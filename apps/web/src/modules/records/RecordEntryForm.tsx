@@ -35,6 +35,34 @@ const EMPTY: RecordEntryInput = {
 /** Egresos tras los que el paciente no queda "de alta" sino inactivo. */
 const INACTIVE_EXITS: TipoEgreso[] = ['Retiro no autorizado', 'Defunción menos de 48 horas', 'Defunción más de 48 horas']
 
+/** Campos que solo existen en la hoja de hospitalización (003, clave '002'). */
+const HOSPITALIZATION_FIELDS = [
+  'tipoConsulta',
+  'motivoConsulta',
+  'enfermedadActual',
+  'antecedentesPersonales',
+  'antecedentesPersonalesMarcados',
+  'antecedentesPersonalesMap',
+  'ginecoObstetricos',
+  'antecedentesFamiliares',
+  'antecedentesFamiliaresMarcados',
+  'signosVitales',
+  'revisionSistemas',
+  'examenFisico',
+  'marcasCorporales',
+  'analisis',
+] as const
+
+/** Una entrada NUEVA de 005 o 006 no guarda lo que se haya escrito en la hoja 003
+ * antes de cambiar de formulario: quedaría oculto, sin pantalla que lo muestre.
+ * No usar al editar: los datos ya guardados no se tocan. */
+function withoutHiddenFields(input: RecordEntryInput): RecordEntryInput {
+  if (input.formType === '002') return input
+  const out = { ...input }
+  for (const key of HOSPITALIZATION_FIELDS) delete out[key]
+  return out
+}
+
 function parseFormParam(value: string | null): MspFormType {
   return value === '005' || value === '006' ? value : '002'
 }
@@ -106,7 +134,7 @@ export default function RecordEntryForm() {
       if (isEditing && editingEntry) {
         await updateEntry(editingEntry, form)
       } else {
-        const newId = await addEntry(recordId!, form)
+        const newId = await addEntry(recordId!, withoutHiddenFields(form))
         // La epicrisis cierra el internamiento: egreso en la admisión (MSP 001) y estado del paciente.
         if (form.formType === '006' && closeAdmission && patient) {
           const dischargeDate = form.fechaEgreso || todayISO()
