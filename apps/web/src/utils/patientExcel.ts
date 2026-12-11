@@ -24,111 +24,109 @@ const clean = (v: unknown): string => (typeof v === 'string' ? v : '')
 /**
  * Export one or many dossiers to a single .xlsx workbook.
  *
- * Every sheet repeats `pacienteId` / `paciente` so the sheets can be cross
- * referenced when the workbook holds more than one patient.
+ * Every sheet starts with `PACIENTE` (upper case) so the sheets can be cross
+ * referenced; patients are listed A→Z. Headers are upper-case Spanish.
  */
 export function exportDossiersToExcel(dossiers: PatientDossier[], filename: string): void {
   const book = XLSX.utils.book_new()
+  const upper = (name: string) => name.trim().toLocaleUpperCase('es')
+  dossiers = [...dossiers].sort((a, b) =>
+    a.patient.name.trim().localeCompare(b.patient.name.trim(), 'es', { sensitivity: 'base' }),
+  )
 
   const patients = dossiers.map(({ patient: p }) => ({
-    pacienteId: p.id,
-    paciente: p.name,
-    cedula: p.idCard ?? '',
-    fechaNacimiento: p.birthDate ?? '',
-    edad: p.age,
-    estadoCivil: p.maritalStatus ?? '',
-    religion: p.religion ?? '',
-    ocupacion: p.occupation ?? '',
-    instruccion: p.education ?? '',
-    telefono: p.phone,
-    email: p.email ?? '',
-    direccion: p.address ?? '',
-    padrino: p.sponsor ?? '',
-    fechaIngreso: p.admission,
-    fase: p.stage,
-    estado: p.status,
-    medicoAsignado: p.assignedDoctorName ?? '',
-    cuotaMensual: p.monthlyFee ?? '',
-    proximoPago: p.nextPaymentDate ?? '',
+    PACIENTE: upper(p.name),
+    'CÉDULA': p.idCard ?? '',
+    'FECHA DE NACIMIENTO': p.birthDate ?? '',
+    'EDAD': p.age,
+    'ESTADO CIVIL': p.maritalStatus ?? '',
+    'RELIGIÓN': p.religion ?? '',
+    'OCUPACIÓN': p.occupation ?? '',
+    'INSTRUCCIÓN': p.education ?? '',
+    'TELÉFONO': p.phone,
+    'CORREO': p.email ?? '',
+    'DIRECCIÓN': p.address ?? '',
+    'PADRINO': p.sponsor ?? '',
+    'FECHA DE INGRESO': p.admission,
+    'FASE': p.stage,
+    'ESTADO': p.status,
+    'MÉDICO ASIGNADO': p.assignedDoctorName ?? '',
+    'CUOTA MENSUAL': p.monthlyFee ?? '',
+    'PRÓXIMO PAGO': p.nextPaymentDate ?? '',
   }))
 
   const entries = dossiers.flatMap(({ patient, entries: list }) =>
     list.map((e) => ({
-      pacienteId: patient.id,
-      paciente: patient.name,
-      fecha: e.date,
-      formulario: entryFormLabel(e),
-      titulo: e.title,
-      motivoConsulta: clean(e.motivoConsulta),
-      enfermedadActual: clean(e.enfermedadActual),
-      antecedentesPersonales: antecedentesPersonalesText(e),
-      ginecoObstetricos: ginecoObstetricosText(e),
-      antecedentesFamiliares: antecedentesText(e.antecedentesFamiliaresMarcados, e.antecedentesFamiliares),
-      signosVitales: signosVitalesText(e),
-      revisionSistemas: revisionSistemasText(e),
-      examenFisico: examenFisicoText(e),
-      marcasCorporales: marcasCorporalesText(e),
-      analisis: clean(e.analisis),
-      diagnosticos: diagnosticosText(e),
-      evolucion: evolucionText(e),
-      prescripciones: prescripcionesText(e),
-      notasEnfermeria: notasEnfermeriaText(e),
-      planTratamiento: tratamientoText(e),
-      observaciones: observacionesText(e),
+      PACIENTE: upper(patient.name),
+      'FECHA': e.date,
+      'FORMULARIO': entryFormLabel(e),
+      'TÍTULO': e.title,
+      'MOTIVO DE CONSULTA': clean(e.motivoConsulta),
+      'ENFERMEDAD ACTUAL': clean(e.enfermedadActual),
+      'ANTECEDENTES PERSONALES': antecedentesPersonalesText(e),
+      'GINECO OBSTÉTRICOS Y ANDROLÓGICOS': ginecoObstetricosText(e),
+      'ANTECEDENTES FAMILIARES': antecedentesText(e.antecedentesFamiliaresMarcados, e.antecedentesFamiliares),
+      'SIGNOS VITALES': signosVitalesText(e),
+      'REVISIÓN DE ÓRGANOS Y SISTEMAS': revisionSistemasText(e),
+      'EXAMEN FÍSICO': examenFisicoText(e),
+      'MARCAS CORPORALES': marcasCorporalesText(e),
+      'ANÁLISIS': clean(e.analisis),
+      'DIAGNÓSTICOS': diagnosticosText(e),
+      'EVOLUCIÓN': evolucionText(e),
+      'PRESCRIPCIONES': prescripcionesText(e),
+      'NOTAS DE ENFERMERÍA': notasEnfermeriaText(e),
+      'PLAN DE TRATAMIENTO': tratamientoText(e),
+      'OBSERVACIONES': observacionesText(e),
     })),
   )
 
   const payments = dossiers.flatMap(({ patient, payments: list }) =>
     list.map((p) => ({
-      pacienteId: patient.id,
-      paciente: patient.name,
-      fecha: p.date,
-      concepto: p.concept,
-      monto: p.amount ?? 0,
-      estado: p.status,
-      metodo: p.method,
-      proximoPago: p.nextPaymentDate ?? '',
+      PACIENTE: upper(patient.name),
+      'FECHA': p.date,
+      'CONCEPTO': p.concept,
+      'MONTO': p.amount ?? 0,
+      'ESTADO': p.status,
+      'MÉTODO': p.method,
+      'PRÓXIMO PAGO': p.nextPaymentDate ?? '',
     })),
   )
 
   const visits = dossiers.flatMap(({ patient, visits: list }) =>
     list.map((v) => ({
-      pacienteId: patient.id,
-      paciente: patient.name,
-      fecha: v.date,
-      hora: v.time,
-      visitante: v.visitor,
-      tipo: v.type,
-      estado: v.status,
-      medico: v.doctorName ?? '',
-      notas: v.notes ?? '',
+      PACIENTE: upper(patient.name),
+      'FECHA': v.date,
+      'HORA': v.time,
+      'VISITANTE': v.visitor,
+      'TIPO': v.type,
+      'ESTADO': v.status,
+      'MÉDICO': v.doctorName ?? '',
+      'NOTAS': v.notes ?? '',
     })),
   )
 
   const auths = dossiers.flatMap(({ patient, auths: list }) =>
     list.map((a) => ({
-      pacienteId: patient.id,
-      paciente: patient.name,
-      fecha: a.date,
-      tipo: a.type,
-      estado: a.status,
-      medico: a.doctorName ?? '',
-      notas: a.notes ?? '',
+      PACIENTE: upper(patient.name),
+      'FECHA': a.date,
+      'TIPO': a.type,
+      'ESTADO': a.status,
+      'MÉDICO': a.doctorName ?? '',
+      'NOTAS': a.notes ?? '',
     })),
   )
 
   const tasks = dossiers.flatMap(({ patient, tasks: list }) =>
     list.map((t) => ({
-      pacienteId: patient.id,
-      paciente: patient.name,
-      titulo: t.title,
-      descripcion: t.description ?? '',
-      categoria: t.category,
-      asignadoA: t.assignedToName ?? '',
-      vencimiento: t.dueDate ?? '',
-      prioridad: t.priority,
-      estado: t.status,
-      completadaEl: t.completedAt ?? '',
+      PACIENTE: upper(patient.name),
+      'TÍTULO': t.title,
+      'DESCRIPCIÓN': t.description ?? '',
+      'CATEGORÍA': t.category,
+      'ASIGNADO A': t.assignedToName ?? '',
+      'VENCIMIENTO': t.dueDate ?? '',
+      'PRIORIDAD': t.priority,
+      'ESTADO': t.status,
+      'COMPLETADA EL': t.completedAt ?? '',
     })),
   )
 
