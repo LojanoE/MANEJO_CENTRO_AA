@@ -80,7 +80,7 @@ export default function NursingNotes({ entry }: { entry: RecordEntry }) {
         <p className="text-xs font-bold uppercase text-slate-500">Notas de enfermería</p>
         {notes.length === 0 && <p className="text-sm text-slate-400">Sin notas de enfermería.</p>}
         {notes.map((n, i) => (
-          <div key={`${n.fecha}-${n.hora}-${i}`} className="rounded-lg border border-slate-100 bg-white px-3 py-2">
+          <div key={n.id ?? `${n.fecha}-${n.hora}-${i}`} className="rounded-lg border border-slate-100 bg-white px-3 py-2">
             <div className="flex items-center justify-between gap-2">
               <p className="text-xs text-slate-500">
                 <span className="font-semibold text-slate-700">{n.fecha} · {n.hora}</span> — {n.autorNombre ?? 'Sin nombre'}

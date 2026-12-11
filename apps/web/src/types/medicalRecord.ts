@@ -50,6 +50,8 @@ export interface MedicoTratante {
 
 /** Nota que enfermería agrega debajo de una evolución 005. */
 export interface NotaEnfermeria {
+  /** Ausente solo si se escribió antes de que las notas llevaran id. */
+  id?: string
   fecha: string
   hora: string
   texto: string

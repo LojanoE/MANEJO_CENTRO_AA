@@ -95,9 +95,15 @@ export default function RecordEntryForm() {
   const [closeAdmission, setCloseAdmission] = useState(true)
   const [draftReady, setDraftReady] = useState(false)
 
-  // Prefill once the entry to edit has loaded from the live subscription.
+  // Prefill ONCE per entry. The subscription hands a new object on every write to
+  // the record (e.g. a nursing note), and re-filling would wipe the doctor's edits.
+  const prefilledId = useRef<string | null>(null)
+  /** Prescriptions as loaded, to know which "administrado" ticks the doctor changed. */
+  const loadedPrescripciones = useRef<RecordEntryInput['prescripciones']>([])
   useEffect(() => {
-    if (!editingEntry) return
+    if (!editingEntry || prefilledId.current === editingEntry.id) return
+    prefilledId.current = editingEntry.id
+    loadedPrescripciones.current = editingEntry.prescripciones ?? []
     // Las notas de enfermería no pasan por el formulario: al guardar no se reenvían
     // y la entrada conserva las que se agreguen mientras el médico edita.
     const { id: _id, createdAt: _createdAt, updatedAt: _updatedAt, authorId: _a, authorName: _an, notasEnfermeria: _ne, ...rest } = editingEntry
@@ -134,11 +140,15 @@ export default function RecordEntryForm() {
     }
     try {
       if (isEditing && editingEntry) {
-        // Lo que enfermería marcó como administrado mientras se editaba no se pierde.
+        // "Administrado": si el médico no tocó la casilla de esa fila, vale lo que hay
+        // ahora en la base (enfermería pudo marcar o desmarcar mientras se editaba).
         const live = editingEntry.prescripciones ?? []
-        const prescripciones = form.prescripciones?.map((p, i) =>
-          live[i]?.administrado && live[i].medicamento === p.medicamento ? { ...p, administrado: true } : p,
-        )
+        const loaded = loadedPrescripciones.current ?? []
+        const prescripciones = form.prescripciones?.map((p, i) => {
+          const doctorChanged = (p.administrado ?? false) !== (loaded[i]?.administrado ?? false)
+          const sameDrug = live[i] && live[i].medicamento === p.medicamento
+          return !doctorChanged && sameDrug ? { ...p, administrado: live[i].administrado ?? false } : p
+        })
         await updateEntry(editingEntry, prescripciones ? { ...form, prescripciones } : form)
       } else {
         const newId = await addEntry(recordId!, withoutHiddenFields(form))

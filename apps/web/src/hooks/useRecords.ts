@@ -8,6 +8,7 @@ import {
   saveSubDoc,
   updateDocHelper,
   updateSubDoc,
+  updateSubDocTx,
   removeSubDoc,
   logActivity,
 } from '../firebase/firestore'
@@ -129,11 +130,13 @@ export function useRecords() {
   )
 
   /** Agrega una nota de enfermería al final de la evolución. `arrayUnion` no
-   * reescribe la entrada: dos notas simultáneas no se pisan. */
+   * reescribe la entrada: dos notas simultáneas no se pisan. Cada nota lleva un
+   * id propio, así dos notas idénticas no se fusionan. */
   const addNursingNote = useCallback(
     async (entry: RecordEntry, texto: string) => {
       const user = useAuthStore.getState().user
       const note: NotaEnfermeria = {
+        id: crypto.randomUUID(),
         fecha: todayISO(),
         hora: currentTimeHHMM(),
         texto,
@@ -141,28 +144,52 @@ export function useRecords() {
         autorNombre: user?.name ?? null,
       }
       await updateSubDoc('medicalRecords', entry.recordId, 'entries', entry.id, { notasEnfermeria: arrayUnion(note) })
-      const rec = records.find((r) => r.id === entry.recordId)
-      await logActivity({
-        type: 'record_updated',
-        message: 'Nota de enfermería agregada',
-        submessage: `${rec?.patientName ?? 'Paciente'} — ${entry.title}`,
-        refId: entry.recordId,
-        color: 'bg-teal-500',
-        icon: '🩹',
-      })
+      await updateDocHelper('medicalRecords', entry.recordId, {})
+      await logEntryActivity(entry, 'Nota de enfermería agregada', texto)
     },
     [records],
   )
 
-  const removeNursingNote = useCallback(async (entry: RecordEntry, note: NotaEnfermeria) => {
-    await updateSubDoc('medicalRecords', entry.recordId, 'entries', entry.id, { notasEnfermeria: arrayRemove(note) })
-  }, [])
+  const removeNursingNote = useCallback(
+    async (entry: RecordEntry, note: NotaEnfermeria) => {
+      await updateSubDoc('medicalRecords', entry.recordId, 'entries', entry.id, { notasEnfermeria: arrayRemove(note) })
+      await updateDocHelper('medicalRecords', entry.recordId, {})
+      await logEntryActivity(entry, 'Nota de enfermería eliminada', `${note.fecha} ${note.hora} — ${note.autorNombre ?? ''}: ${note.texto}`)
+    },
+    [records],
+  )
 
-  /** Marca o desmarca la administración de una prescripción de la evolución. */
-  const setAdministrado = useCallback(async (entry: RecordEntry, index: number, administrado: boolean) => {
-    const prescripciones = (entry.prescripciones ?? []).map((p, i) => (i === index ? { ...p, administrado } : p))
-    await updateSubDoc('medicalRecords', entry.recordId, 'entries', entry.id, { prescripciones })
-  }, [])
+  /** Marca o desmarca la administración de una prescripción. En transacción:
+   * se cambia solo esa fila sobre los datos ACTUALES, sin pisar una prescripción
+   * recién agregada por el médico ni la marca de otra enfermera. */
+  const setAdministrado = useCallback(
+    async (entry: RecordEntry, index: number, administrado: boolean) => {
+      const medicamento = entry.prescripciones?.[index]?.medicamento
+      await updateSubDocTx('medicalRecords', entry.recordId, 'entries', entry.id, (current) => {
+        const list = (current.prescripciones ?? []) as NonNullable<RecordEntry['prescripciones']>
+        if (list[index]?.medicamento !== medicamento) {
+          throw new Error('La prescripción cambió mientras tanto. Revise la lista e intente de nuevo.')
+        }
+        return { prescripciones: list.map((p, i) => (i === index ? { ...p, administrado } : p)) }
+      })
+      await updateDocHelper('medicalRecords', entry.recordId, {})
+      await logEntryActivity(entry, administrado ? 'Fármaco marcado como administrado' : 'Administración de fármaco desmarcada', medicamento ?? '')
+    },
+    [records],
+  )
+
+  /** Registro de actividad de los cambios de enfermería sobre una evolución. */
+  async function logEntryActivity(entry: RecordEntry, message: string, detail: string) {
+    const rec = records.find((r) => r.id === entry.recordId)
+    await logActivity({
+      type: 'record_updated',
+      message,
+      submessage: `${rec?.patientName ?? 'Paciente'} — ${entry.title}${detail ? ` · ${detail.slice(0, 80)}` : ''}`,
+      refId: entry.recordId,
+      color: 'bg-teal-500',
+      icon: '🩹',
+    })
+  }
 
   return {
     records,

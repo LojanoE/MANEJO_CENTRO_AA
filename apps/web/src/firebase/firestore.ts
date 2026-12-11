@@ -9,6 +9,7 @@ import {
   doc,
   serverTimestamp,
   writeBatch,
+  runTransaction,
   type DocumentData,
   type WithFieldValue,
   type PartialWithFieldValue,
@@ -91,6 +92,26 @@ export async function saveSubDoc<T extends DocumentData>(
     updatedAt: serverTimestamp(),
   })
   return ref.id
+}
+
+/**
+ * Read-modify-write of a subcollection doc inside a transaction: `change` gets
+ * the CURRENT data from the server, so a concurrent write is never overwritten
+ * with a stale copy held by the screen.
+ */
+export async function updateSubDocTx(
+  parent: string,
+  parentId: string,
+  child: string,
+  childId: string,
+  change: (current: DocumentData) => DocumentData,
+): Promise<void> {
+  const ref = doc(db, parent, parentId, child, childId)
+  await runTransaction(db, async (tx) => {
+    const snap = await tx.get(ref)
+    if (!snap.exists()) throw new Error('El registro ya no existe.')
+    tx.update(ref, { ...change(snap.data()), updatedAt: serverTimestamp() })
+  })
 }
 
 /** Update a doc inside a subcollection. */

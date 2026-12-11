@@ -35,8 +35,9 @@ interface EditUserForm {
 
 const ROLES: Role[] = ['admin', 'medico', 'enfermeria', 'psicologo', 'trabajo_social', 'terapia_ocupacional', 'administrativo']
 /** Roles que atienden pacientes: necesitan perfil en Profesionales (firma, asignación). */
-const CLINICAL_ROLES: Role[] = ['medico', 'psicologo', 'trabajo_social', 'terapia_ocupacional']
+const CLINICAL_ROLES: Role[] = ['medico', 'enfermeria', 'psicologo', 'trabajo_social', 'terapia_ocupacional']
 const CLINICAL_SPECIALTY: Partial<Record<Role, string>> = {
+  enfermeria: 'Enfermería',
   psicologo: 'Psicología clínica',
   trabajo_social: 'Trabajo social',
   terapia_ocupacional: 'Terapia ocupacional',
