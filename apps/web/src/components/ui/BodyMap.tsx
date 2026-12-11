@@ -21,6 +21,14 @@ interface Props {
   compact?: boolean
 }
 
+/** Ancho/alto real de cada PNG: el dibujo no se deforma y llena su caja. */
+const RATIOS: Record<VistaCorporal, number> = {
+  frente: 127 / 208,
+  espalda: 121 / 208,
+  lateralDerecho: 71 / 205,
+  lateralIzquierdo: 72 / 208,
+}
+
 const round = (n: number) => Math.round(n * 10) / 10
 
 /**
@@ -38,13 +46,14 @@ export default function BodyMap({ marcas, onChange, compact = false }: Props) {
   }
 
   return (
-    <div className={`grid grid-cols-4 ${compact ? 'gap-1' : 'gap-3'}`}>
+    <div className={compact ? 'grid grid-cols-4 gap-1' : 'grid grid-cols-2 gap-3 sm:grid-cols-4'}>
       {VISTAS_CORPORALES.map(({ key, label }) => (
         <figure key={key} className="text-center">
           <div
             onClick={(e) => add(key, e)}
-            className={`relative mx-auto ${compact ? 'h-[34mm]' : 'h-56'} ${onChange ? 'cursor-crosshair' : ''}`}
-            style={{ aspectRatio: key.startsWith('lateral') ? '0.54' : '0.79' }}
+            className={`relative mx-auto ${compact ? 'h-[34mm]' : 'w-full'} ${onChange ? 'cursor-crosshair' : ''}`}
+            // En pantalla manda el ancho (hasta 16rem de alto) para no invadir la columna vecina.
+            style={{ aspectRatio: RATIOS[key], maxWidth: compact ? undefined : `${16 * RATIOS[key]}rem` }}
             title={onChange ? 'Toque el dibujo para agregar una marca' : undefined}
           >
             <img src={IMAGES[key]} alt={label} className="pointer-events-none h-full w-full select-none object-fill" draggable={false} />
@@ -52,6 +61,8 @@ export default function BodyMap({ marcas, onChange, compact = false }: Props) {
               m.vista === key ? (
                 <span
                   key={i}
+                  // El toque sobre un punto no debe llegar al dibujo y crear otra marca.
+                  onClick={(e) => e.stopPropagation()}
                   className={`absolute -translate-x-1/2 -translate-y-1/2 rounded-full bg-red-600 font-bold leading-none text-white ${
                     compact ? 'px-[3px] py-[1px] text-[7px]' : 'px-1.5 py-0.5 text-[10px]'
                   }`}

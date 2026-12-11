@@ -95,12 +95,6 @@ export default function Msp003Sheet({ entry, patient, record, professional, cent
   const revision = entry?.revisionSistemas as Partial<Record<string, string>> | undefined
 
   const gineco = entry?.ginecoObstetricos
-  const hasGineco = GINECO_OBSTETRICOS_LABELS.some(({ key }) => clean(gineco?.[key]))
-  const personales: Partial<Record<string, string>> = {
-    ...entry?.antecedentesPersonalesMap,
-    ...(hasGineco ? { ginecoAndrologicos: entry?.antecedentesPersonalesMap?.ginecoAndrologicos ?? '' } : {}),
-  }
-
   const motivos = clean(entry?.motivoConsulta).split('\n').map((l) => l.trim()).filter(Boolean)
   const motivoRows = Math.max(3, Math.ceil(motivos.length / 2))
 
@@ -196,7 +190,7 @@ export default function Msp003Sheet({ entry, patient, record, professional, cent
         </Section>
 
         <Section letter="C" title="Antecedentes patológicos personales" hint='Marcar con "X" y describir anotando el número respectivo'>
-          <CodedGrid cols={4} items={ANTECEDENTES_PERSONALES_003} map={personales} />
+          <CodedGrid cols={4} items={ANTECEDENTES_PERSONALES_003} map={entry?.antecedentesPersonalesMap} />
           <TextBody blank={blank} value={entry ? antecedentesPersonalesText(entry) : ''} lines={3} />
           <div className="border-t border-slate-400">
             <CellGrid

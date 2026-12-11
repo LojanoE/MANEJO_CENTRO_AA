@@ -19,6 +19,7 @@ import {
   type Prescripcion,
   type SignosVitales,
   type TipoConsulta,
+  type GinecoObstetricos,
   VISTAS_CORPORALES,
 } from '../../types/medicalRecord'
 import { computeImc } from '../../utils/clinicalPrint'
@@ -250,6 +251,16 @@ export default function MspEntryFields({ form, onChange, allowFormSwitch = false
     }
     onChange({ signosVitales: next })
   }
+  /** Escribir un dato gineco-obstétrico marca la casilla C.12, igual que en el papel. */
+  function setGineco(key: keyof GinecoObstetricos, value: string) {
+    const map = form.antecedentesPersonalesMap ?? {}
+    onChange({
+      ginecoObstetricos: { ...form.ginecoObstetricos, [key]: value },
+      ...(value && map.ginecoAndrologicos === undefined
+        ? { antecedentesPersonalesMap: { ...map, ginecoAndrologicos: '' } }
+        : {}),
+    })
+  }
   function toggleAntecedente(field: 'antecedentesFamiliaresMarcados', c: AntecedenteCategoria) {
     const list = form[field] ?? []
     onChange({ [field]: list.includes(c) ? list.filter((x) => x !== c) : [...list, c] })
@@ -354,7 +365,7 @@ export default function MspEntryFields({ form, onChange, allowFormSwitch = false
                     <input
                       type={key.startsWith('fecha') ? 'date' : 'text'}
                       value={form.ginecoObstetricos?.[key] ?? ''}
-                      onChange={(e) => onChange({ ginecoObstetricos: { ...form.ginecoObstetricos, [key]: e.target.value } })}
+                      onChange={(e) => setGineco(key, e.target.value)}
                       className="form-input"
                     />
                   </div>

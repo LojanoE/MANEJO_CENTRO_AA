@@ -9,6 +9,8 @@ import {
   prescripcionText,
   revisionSistemasText,
   signosVitalesText,
+  antecedentesPersonalesText,
+  marcasCorporalesText,
   tratamientoText,
 } from './mspEntry'
 
@@ -49,6 +51,10 @@ export function buildEpicrisisDraft({
         signosVitalesText(first002) && `Constantes vitales al ingreso: ${signosVitalesText(first002)}`,
         revisionSistemasText(first002),
         examenFisicoText(first002),
+        antecedentesPersonalesText(first002) && `Antecedentes personales:
+${antecedentesPersonalesText(first002)}`,
+        marcasCorporalesText(first002),
+        clean(first002.analisis) && `Análisis al ingreso: ${clean(first002.analisis)}`,
       ]
         .filter(Boolean)
         .join('\n')
