@@ -33,6 +33,8 @@ const EMPTY: PatientInput = {
   email: '',
   address: '',
   sponsor: '',
+  representativeName: '',
+  representativePhone: '',
   assignedDoctorId: null,
   monthlyFee: 150,
   nextPaymentDate: '',
@@ -77,6 +79,8 @@ export default function PatientForm({ open, editing, onClose, onSubmit }: Patien
         email,
         address,
         sponsor,
+        representativeName,
+        representativePhone,
         assignedDoctorId,
         monthlyFee,
         nextPaymentDate,
@@ -100,6 +104,8 @@ export default function PatientForm({ open, editing, onClose, onSubmit }: Patien
         email: email ?? '',
         address: address ?? '',
         sponsor: sponsor ?? '',
+        representativeName: representativeName ?? '',
+        representativePhone: representativePhone ?? '',
         assignedDoctorId: assignedDoctorId ?? null,
         monthlyFee: monthlyFee ?? 150,
         nextPaymentDate: nextPaymentDate ?? '',
@@ -295,6 +301,25 @@ export default function PatientForm({ open, editing, onClose, onSubmit }: Patien
                 onChange={(e) => setForm({ ...form, sponsor: e.target.value })}
                 className={inputCls}
                 placeholder="Nombre del padrino"
+              />
+            </div>
+            <div>
+              <label className="form-label">Representante</label>
+              <input
+                value={form.representativeName ?? ''}
+                onChange={(e) => setForm({ ...form, representativeName: e.target.value })}
+                className={inputCls}
+                placeholder="Nombre del representante"
+              />
+            </div>
+            <div>
+              <label className="form-label">Teléfono del representante</label>
+              <input
+                type="tel"
+                value={form.representativePhone ?? ''}
+                onChange={(e) => setForm({ ...form, representativePhone: e.target.value })}
+                className={inputCls}
+                placeholder="0991234567"
               />
             </div>
           </div>

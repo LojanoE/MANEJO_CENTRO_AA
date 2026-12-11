@@ -46,6 +46,8 @@ export default function PrintPatient() {
             <Row label="Ocupación" value={patient.occupation ?? ''} />
             <Row label="Instrucción" value={patient.education ?? ''} />
             <Row label="Padrino" value={patient.sponsor ?? ''} />
+            <Row label="Representante" value={patient.representativeName ?? ''} />
+            <Row label="Teléfono del representante" value={patient.representativePhone ?? ''} />
           </div>
           {patient.address && (
             <div className="mt-4">

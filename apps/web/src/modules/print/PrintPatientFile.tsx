@@ -89,6 +89,8 @@ export default function PrintPatientFile() {
             <Row label="Ocupación" value={patient.occupation ?? ''} />
             <Row label="Instrucción" value={patient.education ?? ''} />
             <Row label="Padrino" value={patient.sponsor ?? ''} />
+            <Row label="Representante" value={patient.representativeName ?? ''} />
+            <Row label="Teléfono del representante" value={patient.representativePhone ?? ''} />
             <Row label="Dirección" value={patient.address ?? ''} />
             <Row label="Lugar de nacimiento" value={patient.birthPlace ?? ''} />
             <Row label="Nacionalidad" value={patient.nationality ?? ''} />

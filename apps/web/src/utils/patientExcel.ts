@@ -47,6 +47,8 @@ export function exportDossiersToExcel(dossiers: PatientDossier[], filename: stri
     'CORREO': p.email ?? '',
     'DIRECCIÓN': p.address ?? '',
     'PADRINO': p.sponsor ?? '',
+    'REPRESENTANTE': p.representativeName ?? '',
+    'TELÉFONO DEL REPRESENTANTE': p.representativePhone ?? '',
     'FECHA DE INGRESO': p.admission,
     'FASE': p.stage,
     'ESTADO': p.status,

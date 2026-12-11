@@ -36,6 +36,9 @@ export interface Patient {
   email?: string
   address?: string
   sponsor?: string
+  /** Representante del paciente (familiar o responsable del internamiento). */
+  representativeName?: string
+  representativePhone?: string
   assignedDoctorId?: string | null
   assignedDoctorName?: string | null
   monthlyFee?: number | null

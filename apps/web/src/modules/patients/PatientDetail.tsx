@@ -407,6 +407,8 @@ export default function PatientDetail() {
                 <InfoRow label="Dirección" value={patient.address ?? '—'} />
                 <InfoRow label="Email" value={patient.email ?? '—'} />
                 <InfoRow label="Padrino" value={patient.sponsor ?? '—'} />
+                <InfoRow label="Representante" value={patient.representativeName || '—'} />
+                <InfoRow label="Teléfono representante" value={patient.representativePhone || '—'} />
                 <InfoRow label="Doctor asignado" value={patient.assignedDoctorName ?? '—'} />
               </div>
             </div>
