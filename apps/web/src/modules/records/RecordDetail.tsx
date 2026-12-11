@@ -119,7 +119,7 @@ export default function RecordDetail() {
                 onClick={() => navigate(`/records/${record.id}/entry?form=002`)}
                 className="btn-secondary"
               >
-                + Consulta (002)
+                + Hospitalización (003)
               </button>
               <button
                 onClick={() => navigate(`/records/${record.id}/entry?form=005`)}

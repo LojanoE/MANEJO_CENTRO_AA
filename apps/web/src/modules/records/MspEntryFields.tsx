@@ -220,7 +220,7 @@ function MedicosTratantesEditor({ list, onChange }: { list: MedicoTratante[]; on
 }
 
 const TITLE_PLACEHOLDER: Record<MspFormType, string> = {
-  '002': 'Ej: Consulta de ingreso',
+  '002': 'Ej: Ingreso a hospitalización',
   '005': 'Ej: Nota de evolución — semana 7',
   '006': 'Ej: Epicrisis — alta definitiva',
 }

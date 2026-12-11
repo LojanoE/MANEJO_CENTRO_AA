@@ -14,7 +14,7 @@ const EMPTY: RecordEntryInput = {
   date: todayISO(),
   formType: '002',
   tipoConsulta: 'Primera',
-  title: 'Consulta de ingreso',
+  title: 'Ingreso a hospitalización',
   motivoConsulta: '',
   enfermedadActual: '',
   antecedentesPersonales: '',
