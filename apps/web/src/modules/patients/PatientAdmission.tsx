@@ -14,8 +14,7 @@ import {
   INSURANCE_OPTIONS,
   MARITAL_STATUS_OPTIONS,
   admissionMissingFields,
-  composeName,
-} from '../../utils/admission'
+  composeName, emergencyContactOf } from '../../utils/admission'
 import { validatePatientInput } from '../../schemas/patient'
 import type { EmergencyContact, Patient, PatientInput, PatientSex, PatientZone } from '../../types/patient'
 import type { Admission, TrackedChangeField } from '../../types/admission'
@@ -71,7 +70,7 @@ function toForm(p: Patient): AdmissionForm {
     ...text,
     sex: p.sex ?? '',
     zone: p.zone ?? '',
-    emergencyContact: { name: '', relationship: '', phone: '', address: '', ...p.emergencyContact },
+    emergencyContact: emergencyContactOf(p),
   }
 }
 

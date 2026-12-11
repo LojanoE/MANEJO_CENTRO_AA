@@ -1,3 +1,4 @@
+import { emergencyContactOf } from '../../../utils/admission'
 import type { Admission, PatientChange } from '../../../types/admission'
 import type { MedicalRecord } from '../../../types/medicalRecord'
 import type { Patient } from '../../../types/patient'
@@ -29,7 +30,7 @@ function fillRows<T>(items: T[], min: number): (T | null)[] {
  */
 export default function Msp001Sheet({ patient: p, record, admissions = [], changes = [], centerName, establishmentCode }: Props) {
   const hasNameParts = Boolean(clean(p?.firstName) || clean(p?.fatherSurname))
-  const contact = p?.emergencyContact
+  const contact = p ? emergencyContactOf(p) : undefined
   const first = admissions[0]
 
   const nameItems =

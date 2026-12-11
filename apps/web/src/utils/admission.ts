@@ -1,4 +1,4 @@
-import type { Patient } from '../types/patient'
+import type { EmergencyContact, Patient } from '../types/patient'
 
 /** Opciones sugeridas (datalist) del MSP 001; se admite texto libre. */
 export const CULTURAL_GROUPS = ['Mestizo', 'Indígena', 'Afroecuatoriano', 'Montubio', 'Blanco', 'Otro']
@@ -20,6 +20,19 @@ export function surnamesFirst(p: Pick<Patient, 'name' | 'firstName' | 'middleNam
   return surnames && names ? `${surnames} ${names}` : p.name
 }
 
+/**
+ * Contacto de emergencia del MSP 001. Mientras no se haya registrado uno (ni
+ * nombre ni teléfono), se llena con el representante del paciente; se puede
+ * cambiar en la admisión. No mezcla el nombre de una persona con el teléfono de otra.
+ */
+export function emergencyContactOf(
+  p: Pick<Patient, 'emergencyContact' | 'representativeName' | 'representativePhone'>,
+): EmergencyContact {
+  const saved = { name: '', relationship: '', phone: '', address: '', ...p.emergencyContact }
+  if (trim(saved.name) || trim(saved.phone)) return saved
+  return { ...saved, name: trim(p.representativeName), phone: trim(p.representativePhone) }
+}
+
 /** Datos del MSP 001 que faltan, para el aviso de "admisión incompleta". */
 export function admissionMissingFields(p: Patient): string[] {
   const checks: [string, boolean][] = [
@@ -32,7 +45,7 @@ export function admissionMissingFields(p: Patient): string[] {
     ['Grupo cultural', Boolean(trim(p.culturalGroup))],
     ['Parroquia, cantón y provincia', Boolean(trim(p.parish) && trim(p.canton) && trim(p.province))],
     ['Tipo de seguro', Boolean(trim(p.insurance))],
-    ['Contacto de emergencia', Boolean(trim(p.emergencyContact?.name) && trim(p.emergencyContact?.phone))],
+    ['Contacto de emergencia', Boolean(trim(emergencyContactOf(p).name) && trim(emergencyContactOf(p).phone))],
   ]
   return checks.filter(([, ok]) => !ok).map(([label]) => label)
 }

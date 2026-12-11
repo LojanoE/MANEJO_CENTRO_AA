@@ -1,3 +1,4 @@
+import { emergencyContactOf } from '../../utils/admission'
 import type { ReactNode } from 'react'
 import { useParams } from 'react-router-dom'
 import { usePatients } from '../../hooks/usePatients'
@@ -103,7 +104,7 @@ export default function PrintPatientFile() {
             <Row label="Referido de" value={patient.referredBy ?? ''} />
             <Row
               label="Contacto de emergencia"
-              value={[patient.emergencyContact?.name, patient.emergencyContact?.relationship, patient.emergencyContact?.phone]
+              value={[emergencyContactOf(patient).name, emergencyContactOf(patient).relationship, emergencyContactOf(patient).phone]
                 .filter(Boolean)
                 .join(' · ')}
             />
