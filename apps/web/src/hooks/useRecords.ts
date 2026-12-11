@@ -129,6 +129,22 @@ export function useRecords() {
     [records],
   )
 
+  /** Registro de actividad de los cambios de enfermería sobre una evolución. */
+  const logEntryActivity = useCallback(
+    async (entry: RecordEntry, message: string, detail: string) => {
+    const rec = records.find((r) => r.id === entry.recordId)
+    await logActivity({
+      type: 'record_updated',
+      message,
+      submessage: `${rec?.patientName ?? 'Paciente'} — ${entry.title}${detail ? ` · ${detail.slice(0, 80)}` : ''}`,
+      refId: entry.recordId,
+      color: 'bg-teal-500',
+      icon: '🩹',
+    })
+  },
+    [records],
+  )
+
   /** Agrega una nota de enfermería al final de la evolución. `arrayUnion` no
    * reescribe la entrada: dos notas simultáneas no se pisan. Cada nota lleva un
    * id propio, así dos notas idénticas no se fusionan. */
@@ -147,7 +163,7 @@ export function useRecords() {
       await updateDocHelper('medicalRecords', entry.recordId, {})
       await logEntryActivity(entry, 'Nota de enfermería agregada', texto)
     },
-    [records],
+    [logEntryActivity],
   )
 
   const removeNursingNote = useCallback(
@@ -156,7 +172,7 @@ export function useRecords() {
       await updateDocHelper('medicalRecords', entry.recordId, {})
       await logEntryActivity(entry, 'Nota de enfermería eliminada', `${note.fecha} ${note.hora} — ${note.autorNombre ?? ''}: ${note.texto}`)
     },
-    [records],
+    [logEntryActivity],
   )
 
   /** Marca o desmarca la administración de una prescripción. En transacción:
@@ -175,21 +191,8 @@ export function useRecords() {
       await updateDocHelper('medicalRecords', entry.recordId, {})
       await logEntryActivity(entry, administrado ? 'Fármaco marcado como administrado' : 'Administración de fármaco desmarcada', medicamento ?? '')
     },
-    [records],
+    [logEntryActivity],
   )
-
-  /** Registro de actividad de los cambios de enfermería sobre una evolución. */
-  async function logEntryActivity(entry: RecordEntry, message: string, detail: string) {
-    const rec = records.find((r) => r.id === entry.recordId)
-    await logActivity({
-      type: 'record_updated',
-      message,
-      submessage: `${rec?.patientName ?? 'Paciente'} — ${entry.title}${detail ? ` · ${detail.slice(0, 80)}` : ''}`,
-      refId: entry.recordId,
-      color: 'bg-teal-500',
-      icon: '🩹',
-    })
-  }
 
   return {
     records,
