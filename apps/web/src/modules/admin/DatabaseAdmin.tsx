@@ -169,16 +169,15 @@ export default function DatabaseAdmin() {
         </div>
       </div>
 
-      {centersOf(user).length > 1 && (
+      {/* Solo antes del etiquetado: con las reglas por centro ya no se puede recorrer todo. */}
+      {tagsDone === false && centersOf(user).length > 1 && (
         <div className="mb-4 rounded-2xl border border-amber-200 bg-amber-50 p-4">
           <p className="text-sm font-bold text-amber-800">Separación de centros</p>
           <p className="mt-1 text-sm text-amber-800">
-            {tagsDone
-              ? 'Los registros ya están separados por centro.'
-              : 'Los registros anteriores aún no tienen centro. Primero haz un Backup y después etiquétalos como Mujeres. Solo se agrega el campo de centro; no se borra ni cambia nada.'}
+            Los registros anteriores aún no tienen centro. Primero haz un Backup y después etiquétalos como Mujeres. Solo se agrega el campo de centro; no se borra ni cambia nada.
           </p>
           <button onClick={handleTagRecords} disabled={tagState?.loading} className="btn-secondary mt-3 text-sm">
-            🏷️ {tagsDone ? 'Revisar registros sin centro' : 'Etiquetar registros existentes como Mujeres'}
+            🏷️ Etiquetar registros existentes como Mujeres
           </button>
           {tagState && (
             <p className={`mt-2 text-sm ${tagState.ok === false ? 'text-red-700' : 'text-slate-700'}`}>{tagState.message}</p>
