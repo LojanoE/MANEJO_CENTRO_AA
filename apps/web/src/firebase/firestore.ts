@@ -2,6 +2,7 @@ import {
   collection,
   collectionGroup,
   getDocs,
+  query,
   addDoc,
   setDoc,
   updateDoc,
@@ -21,6 +22,7 @@ import type { PsychEntry } from '../types/psychology'
 import type { SocialWorkEntry } from '../types/socialWork'
 import type { OccupationalEntry } from '../types/occupational'
 import { useAuthStore } from '../stores/authStore'
+import { centerWhere, inCurrentCenter, withCenter } from './centerQueries'
 
 /** Generic save helper */
 export async function saveDoc<T extends DocumentData>(
@@ -28,7 +30,7 @@ export async function saveDoc<T extends DocumentData>(
   data: T,
 ): Promise<string> {
   const ref = await addDoc(collection(db, name), {
-    ...data,
+    ...withCenter(name, data),
     createdAt: serverTimestamp(),
     updatedAt: serverTimestamp(),
   })
@@ -48,7 +50,7 @@ export async function saveDocWithId<T extends DocumentData>(
   data: T,
 ): Promise<string> {
   await setDoc(doc(db, name, id), {
-    ...data,
+    ...withCenter(name, data),
     createdAt: serverTimestamp(),
     updatedAt: serverTimestamp(),
   })
@@ -70,7 +72,7 @@ export async function saveDocsBatch<T extends DocumentData>(name: string, items:
     const batch = writeBatch(db)
     const refs = chunk.map((item) => {
       const ref = doc(collection(db, name))
-      batch.set(ref, { ...item, createdAt: serverTimestamp(), updatedAt: serverTimestamp() })
+      batch.set(ref, { ...withCenter(name, item), createdAt: serverTimestamp(), updatedAt: serverTimestamp() })
       return ref
     })
     await batch.commit()
@@ -88,6 +90,8 @@ export async function saveSubDoc<T extends DocumentData>(
 ): Promise<string> {
   const ref = await addDoc(collection(doc(db, parent, parentId), child), {
     ...data,
+    // Las subcolecciones pertenecen al centro del paciente o de la ficha, que es el activo.
+    centerId: useAuthStore.getState().currentCenter,
     createdAt: serverTimestamp(),
     updatedAt: serverTimestamp(),
   })
@@ -138,9 +142,9 @@ export async function updateSubDoc<T extends PartialWithFieldValue<DocumentData>
  * `recordId` se toma de la ruta del documento si la entrada no lo tiene guardado.
  */
 export async function fetchMspEntries(formType?: MspFormType): Promise<RecordEntry[]> {
-  const snap = await getDocs(collectionGroup(db, 'entries'))
+  const snap = await getDocs(query(collectionGroup(db, 'entries'), ...centerWhere()))
   return snap.docs
-    .filter((d) => d.ref.parent.parent?.parent.id === 'medicalRecords')
+    .filter((d) => d.ref.parent.parent?.parent.id === 'medicalRecords' && inCurrentCenter(d.data()))
     .map((d) => {
       const data = d.data() as RecordEntry
       return { ...data, id: d.id, recordId: data.recordId || d.ref.parent.parent!.id }
@@ -153,9 +157,9 @@ export async function fetchMspEntries(formType?: MspFormType): Promise<RecordEnt
  * en una lectura puntual sin filtros (ver `fetchMspEntries` sobre índices).
  */
 export async function fetchPsychologyEntries(): Promise<PsychEntry[]> {
-  const snap = await getDocs(collectionGroup(db, 'psychology'))
+  const snap = await getDocs(query(collectionGroup(db, 'psychology'), ...centerWhere()))
   return snap.docs
-    .filter((d) => d.ref.parent.parent?.parent.id === 'patients')
+    .filter((d) => d.ref.parent.parent?.parent.id === 'patients' && inCurrentCenter(d.data()))
     .map((d) => {
       const data = d.data() as PsychEntry
       return { ...data, id: d.id, patientId: data.patientId || d.ref.parent.parent!.id }
@@ -164,9 +168,9 @@ export async function fetchPsychologyEntries(): Promise<PsychEntry[]> {
 
 /** Registros de trabajo social de todos los pacientes (`patients/{id}/socialWork`), lectura puntual. */
 export async function fetchSocialWorkEntries(): Promise<SocialWorkEntry[]> {
-  const snap = await getDocs(collectionGroup(db, 'socialWork'))
+  const snap = await getDocs(query(collectionGroup(db, 'socialWork'), ...centerWhere()))
   return snap.docs
-    .filter((d) => d.ref.parent.parent?.parent.id === 'patients')
+    .filter((d) => d.ref.parent.parent?.parent.id === 'patients' && inCurrentCenter(d.data()))
     .map((d) => {
       const data = d.data() as SocialWorkEntry
       return { ...data, id: d.id, patientId: data.patientId || d.ref.parent.parent!.id }
@@ -175,9 +179,9 @@ export async function fetchSocialWorkEntries(): Promise<SocialWorkEntry[]> {
 
 /** Evaluaciones ocupacionales de todos los pacientes (`patients/{id}/occupational`), lectura puntual. */
 export async function fetchOccupationalEntries(): Promise<OccupationalEntry[]> {
-  const snap = await getDocs(collectionGroup(db, 'occupational'))
+  const snap = await getDocs(query(collectionGroup(db, 'occupational'), ...centerWhere()))
   return snap.docs
-    .filter((d) => d.ref.parent.parent?.parent.id === 'patients')
+    .filter((d) => d.ref.parent.parent?.parent.id === 'patients' && inCurrentCenter(d.data()))
     .map((d) => {
       const data = d.data() as OccupationalEntry
       return { ...data, id: d.id, patientId: data.patientId || d.ref.parent.parent!.id }
@@ -215,7 +219,7 @@ export async function logActivity(
 ): Promise<void> {
   const user = useAuthStore.getState().user
   await addDoc(collection(db, 'activityLog'), {
-    ...entry,
+    ...withCenter('activityLog', entry),
     userId: user?.uid ?? null,
     userName: user?.name ?? null,
     timestamp: serverTimestamp(),

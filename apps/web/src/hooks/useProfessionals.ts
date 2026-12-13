@@ -1,13 +1,22 @@
-import { useCallback } from 'react'
+import { useCallback, useMemo } from 'react'
+import { useAuthStore } from '../stores/authStore'
+import { LEGACY_CENTER } from '../config/centers'
 import { useCollection } from './useCollection'
 import { saveDoc, updateDocHelper, removeDoc, logActivity } from '../firebase/firestore'
 import type { Professional, ProfessionalInput } from '../types/professional'
 
 export function useProfessionals() {
+  // `professionals` trae a todos (firmas de documentos antiguos); para listas y
+  // selectores se usa `centerProfessionals`.
   const { data: professionals, loading, error } = useCollection<Professional>('professionals')
+  const center = useAuthStore((s) => s.currentCenter)
+  const centerProfessionals = useMemo(
+    () => professionals.filter((p) => (p.centers ?? [LEGACY_CENTER]).includes(center)),
+    [professionals, center],
+  )
 
   const create = useCallback(async (input: ProfessionalInput) => {
-    const id = await saveDoc('professionals', input)
+    const id = await saveDoc('professionals', { ...input, centers: input.centers ?? [useAuthStore.getState().currentCenter] })
     await logActivity({
       type: 'new_user',
       message: `Nuevo profesional: ${input.name}`,
@@ -35,5 +44,5 @@ export function useProfessionals() {
     })
   }, [])
 
-  return { professionals, loading, error, create, update, remove }
+  return { professionals, centerProfessionals, loading, error, create, update, remove }
 }

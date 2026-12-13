@@ -1,7 +1,9 @@
 import type { ReactNode } from 'react'
 import { useNavigate } from 'react-router-dom'
 import { useSettingsLive } from '../../hooks/useSettings'
-import defaultLogo from '../../assets/logo-alma-y-vida.jpg'
+import logoFemenino from '../../assets/logo-alma-y-vida.jpg'
+import logoMark from '../../assets/logo-av.png'
+import { useAuthStore } from '../../stores/authStore'
 
 interface PrintLayoutProps {
   title: string
@@ -21,6 +23,8 @@ interface PrintLayoutProps {
 export default function PrintLayout({ title, children }: PrintLayoutProps) {
   const navigate = useNavigate()
   const { settings } = useSettingsLive()
+  // El logo completo dice "CETAD Femenino": en hombres se usa solo la marca.
+  const defaultLogo = useAuthStore((s) => s.currentCenter) === 'hombres' ? logoMark : logoFemenino
 
   const footer = [
     settings.centerPhone && `Celular: ${settings.centerPhone}`,

@@ -1,5 +1,5 @@
-import { PERMISSIONS, type ModuleId } from './permissions'
-import type { Role } from '../types/user'
+import { effectivePermissions, type ModuleId } from './permissions'
+import type { Role, UserProfile } from '../types/user'
 
 export const ROLE_LABELS: Record<Role, string> = {
   admin: 'Administrador',
@@ -37,7 +37,7 @@ export type NavItem = {
  * deriva de `PERMISSIONS` en `navItemsForRole`, para que no existan dos listas
  * que puedan quedar desincronizadas.
  */
-const ALL_ITEMS: NavItem[] = [
+export const NAV_ITEMS: NavItem[] = [
   { id: 'dashboard', moduleId: 'dashboard', label: 'Dashboard', icon: '📊' },
   { id: 'patients', moduleId: 'patients', label: 'Pacientes', icon: '👤' },
   { id: 'records', moduleId: 'records', label: 'Fichas Médicas', icon: '📝' },
@@ -49,13 +49,7 @@ const ALL_ITEMS: NavItem[] = [
     icon: '📅',
     labelByRole: { medico: 'Solicitudes de Visita', administrativo: 'Registro de Visitas' },
   },
-  {
-    id: 'medical',
-    moduleId: 'medical',
-    label: 'Área Médica',
-    icon: '🩺',
-    labelByRole: { medico: 'Área Médica' },
-  },
+  { id: 'medical', moduleId: 'medical', label: 'Área Médica', icon: '🩺' },
   { id: 'pharmacy', moduleId: 'pharmacy', label: 'Medicación', icon: '💊' },
   { id: 'psychology', moduleId: 'psychology', label: 'Psicología', icon: '🧠' },
   { id: 'social', moduleId: 'social', label: 'Trabajo Social', icon: '🏠' },
@@ -69,9 +63,10 @@ const ALL_ITEMS: NavItem[] = [
   { id: 'settings', moduleId: 'settings', label: 'Configuración', icon: '⚙️' },
 ]
 
-/** Ítems visibles para un rol, en orden, con su etiqueta ya resuelta. */
-export function navItemsForRole(role: Role): NavItem[] {
-  return ALL_ITEMS.filter((item) => PERMISSIONS[role]?.[item.moduleId]?.view === true).map((item) =>
-    item.labelByRole?.[role] ? { ...item, label: item.labelByRole[role] as string } : item,
+/** Ítems del menú de un usuario, en orden, con su etiqueta ya resuelta. */
+export function navItemsForUser(user: Pick<UserProfile, 'role' | 'permissionOverrides'>): NavItem[] {
+  const permissions = effectivePermissions(user)
+  return NAV_ITEMS.filter((item) => permissions[item.moduleId].menu).map((item) =>
+    item.labelByRole?.[user.role] ? { ...item, label: item.labelByRole[user.role] as string } : item,
   )
 }

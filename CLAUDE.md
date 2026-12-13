@@ -6,7 +6,7 @@ This file provides guidance to Claude Code (claude.ai/code) when working with co
 
 ## What this is
 
-A PWA for internal management of an AA (Alcohólicos Anónimos) rehab center: patients, payments, visits, medical records, tasks, users/roles, reports. Currently a **pilot deployed to GitHub Pages** (not Firebase Hosting) with permissive Firestore rules — this is intentional for now, not an oversight to "fix".
+A PWA for internal management of an AA (Alcohólicos Anónimos) rehab center: patients, payments, visits, medical records, tasks, users/roles, reports. Currently a **pilot deployed to GitHub Pages** (not Firebase Hosting). It manages two separate centers (women and men) — see AGENTS.md "Centros".
 
 Monorepo: `apps/web/` (React frontend, actively deployed) + `functions/` (Cloud Functions v2, **implemented but inactive** — Firebase Spark plan has no Functions; do not assume they run).
 
@@ -46,13 +46,14 @@ npm run lint     # eslint --ext .ts src
   - `firebase/storage.ts` — patient photos and payment/expense receipts go to **Firebase Storage** (not Drive; service accounts have no Drive storage quota).
   - `firebase/drive.ts` + `config/drive.ts` — JSON backups only, uploaded directly from the browser using a Service Account JWT signed client-side with `jose`. This embeds the SA private key in the public bundle; it's an accepted pilot-only tradeoff (see AGENTS.md §6), not something to silently "fix" by refactoring auth.
   - `activityLog` writes go through `logActivity`.
-- **Roles**: `admin`, `medico`, `administrativo`. Per-role navigation is defined in `config/nav.ts`. Login accepts either `username` or email — `username` lets one person hold multiple role-specific profiles under one email. There is no public sign-up; users are created in Firebase Console or via the admin flow in `modules/users/Users.tsx` (`createAuthUser` in `firebase/auth.ts`, uses the Identity Toolkit REST API so it doesn't clobber the admin's own session).
+- **Centers**: data is separated per center (`centerId`, `config/centers.ts`). Reads go through `useCollection` / `firebase/centerQueries.ts`; new collections also need a rule in `firestore.rules`.
+- **Roles**: defined in `config/permissions.ts` as templates; per-user overrides live in `users.permissionOverrides`. Login accepts either `username` or email — `username` lets one person hold multiple role-specific profiles under one email. There is no public sign-up; users are created in Firebase Console or via the admin flow in `modules/users/Users.tsx` (`createAuthUser` in `firebase/auth.ts`, uses the Identity Toolkit REST API so it doesn't clobber the admin's own session).
 - **UI language**: interface text, errors, and notifications are in **Spanish**. Source code identifiers (variables/functions) are in English.
 
 ## Things to not accidentally "fix"
 
 These are known, intentional pilot-state tradeoffs documented in AGENTS.md §6 — don't refactor them away without being asked:
-- Firestore rules are `auth != null` (any authenticated user can read/write anything).
+- Firestore rules enforce **center** separation only; per-module permissions are UI-level. Do not revert to `auth != null`.
 - The Drive Service Account JSON ships in the frontend bundle.
 - `.github/workflows/deploy.yml.disabled` (the old Firebase Hosting deploy) stays disabled — don't rename/re-enable it.
 - `functions/` code is real but not deployed/called by the frontend.

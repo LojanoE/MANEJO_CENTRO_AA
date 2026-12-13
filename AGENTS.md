@@ -13,7 +13,7 @@
 - Deploy real: GitHub Pages (`https://lojanoe.github.io/MANEJO_CENTRO_AA/`).
 - El workflow de Firebase (`.github/workflows/deploy.yml.disabled`) está deshabilitado; **no reactivarlo**.
 - Las Cloud Functions existen en `functions/` pero **no se despliegan ni se usan** en el piloto. Las operaciones de Google Drive (backups) y Firebase Storage (imágenes) se realizan en el frontend.
-- Las reglas de Firestore son permisivas (`auth != null`) para facilitar el piloto; no son seguras para producción real.
+- Hay dos centros (mujeres y hombres) con datos separados; las reglas de Firestore del repo protegen la separación **por centro** (ver §6), no los permisos por módulo.
 
 ---
 
@@ -185,13 +185,22 @@ Configuración en `firebase.json`: Auth (9099), Firestore (8080), Functions (500
 ### Usuarios y roles
 
 - Roles: `admin`, `medico`, `psicologo`, `trabajo_social`, `terapia_ocupacional`, `administrativo`.
-- La navegación por rol está definida en `config/nav.ts` (`NAV_CONFIG`), derivada de la matriz `config/permissions.ts`.
+- La matriz `config/permissions.ts` es la **plantilla** de cada rol. Cada usuario puede tener cambios propios (`users/{uid}.permissionOverrides`), editados en Usuarios → "Permisos"; `effectivePermissions` combina ambos. La acción `menu` oculta un módulo del menú sin quitar el acceso. El menú (`config/nav.ts`, `navItemsForUser`) se deriva de ahí. Usar siempre `usePermissions().can`.
 - Los tres roles clínicos añadidos en la Fase 3/4 del expediente (`psicologo`, `trabajo_social`, `terapia_ocupacional`) tienen su propio módulo (`psychology`, `social`, `occupational`) con acceso de escritura solo para ese rol; el resto del equipo clínico (`medico`, otros roles clínicos) los ve en modo lectura y `administrativo` no tiene acceso a `psychology` (notas confidenciales) pero sí lectura a `social`/`occupational`.
 - **Login por nombre de usuario**: el formulario de login acepta tanto `username` como email. El campo `username` es único y permite que una misma persona tenga varios perfiles (por ejemplo, `dr.garcia.medico` y `dr.garcia.admin`) con el mismo email de contacto.
 - **No hay sign-up público.** Los usuarios se crean:
   - Manualmente en Firebase Console (Auth + documento en Firestore con `role`, `status: "Activo"` y `username`).
   - O mediante el flujo de la app en `modules/users/Users.tsx`, que usa `createAuthUser` (`firebase/auth.ts`) para crear el usuario vía Identity Toolkit REST API sin cerrar la sesión del admin actual.
 - **`users` (cuentas de acceso) y `professionals` (directorio de médicos/terapeutas) son colecciones separadas que no se sincronizan solas.** `PatientForm.tsx` ("Doctor asignado") y el filtro opcional "Solo mis asignados" de `Patients.tsx` leen de `professionals`, no de `users` — darle rol `medico` a alguien en Usuarios no lo hace asignable por sí solo. `modules/users/Users.tsx` crea/vincula automáticamente el `Professional` correspondiente (`ensureProfessional`, emparejado por `uid`) al crear un usuario con rol médico o al cambiarle el rol; para cuentas médico ya existentes sin vincular, la tabla muestra un aviso `⚠️ Vincular perfil de profesional`. Si tocas ese flujo, no rompas el enlace por `uid`.
+
+### Centros (sedes)
+
+- `config/centers.ts`: `mujeres` (CETAD Femenino, configuración `settings/main`) y `hombres` (CETAD Masculino, `settings/hombres`). `users/{uid}.centers` define a cuáles entra cada persona (sin el campo: mujeres; admin: ambos).
+- Pacientes, contabilidad, visitas, fichas, tareas, farmacia, checklist, bitácora y actividad (`CENTER_SCOPED`) y todas las subcolecciones clínicas llevan `centerId`. `users` y `professionals` son compartidas.
+- El filtro está centralizado: `useCollection` y los helpers de escritura (`saveDoc`, `saveSubDoc`, `logActivity`, …) filtran y sellan el centro activo. Si escribes o lees con el SDK directamente, usa `firebase/centerQueries.ts`, o las reglas lo rechazarán.
+- Un documento o colección nueva necesita: entrada en `CENTER_SCOPED` (si es por centro), regla en `firestore.rules` (no hay comodín) e índices en `firestore.indexes.json` si combina `where('centerId')` con `orderBy`. El emulador **no** exige índices compuestos.
+- `settings/system.centerTagsDone` indica que los registros anteriores ya fueron etiquetados (Base de Datos → "Etiquetar registros existentes como Mujeres"). Mientras sea falso, se filtra en el cliente.
+- Orden de despliegue: publicar la app → `firebase deploy --only firestore:indexes` → **todos recargan la app** → Backup → etiquetar → volver a pulsar "Revisar registros sin centro" hasta que dé 0 → `firebase deploy --only firestore:rules`. Con las reglas puestas ya no se puede etiquetar, y un documento sin `centerId` queda ilegible.
 
 ### Firestore y hooks
 
@@ -234,9 +243,10 @@ Configuración en `firebase.json`: Auth (9099), Firestore (8080), Functions (500
    - **Esto es aceptable solo para el piloto.** En producción real, las operaciones de Drive deben ir por backend (Cloud Functions) y el SA nunca debe llegar al cliente.
    - El Service Account solo se usa para **backups JSON** en Drive; las imágenes se guardan en Firebase Storage.
 
-2. **Firestore Security Rules permisivas.**
-   - `firestore.rules` permite leer/escribir cualquier documento a cualquier usuario autenticado.
-   - **No usar en producción.** En el historial de git existen reglas por rol (`admin`, `medico`, `administrativo`) en un commit anterior a "Update firestore.rules"; restaúralas para producción.
+2. **Firestore Security Rules por centro, no por módulo.**
+   - `firestore.rules` impide leer o escribir datos de un centro que no esté en `users/{uid}.centers`, y solo el administrador cambia roles, centros y permisos. Se pidió explícitamente al agregar el centro de hombres: **no volver a `auth != null`**.
+   - Dentro de su centro, cualquier usuario puede escribir por fuera de la interfaz: los permisos por módulo son control de UX.
+   - `professionals` es compartida y **Firebase Storage** (fotos y comprobantes) sigue en `auth != null`: no separan por centro.
 
 3. **Cloud Functions inactivas.**
    - Las funciones en `functions/src/index.ts` incluyen control de roles, backups automáticos y operaciones de Drive seguras, pero **no se ejecutan** en el piloto.

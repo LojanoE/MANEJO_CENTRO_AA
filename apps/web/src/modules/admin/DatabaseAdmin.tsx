@@ -10,6 +10,9 @@ import JsonEditor from '../../components/ui/JsonEditor'
 import { testDriveConnectionCall } from '../../firebase/driveApi'
 import { testStorageConnection, exportBackupToStorage } from '../../firebase/storage'
 import { logActivity } from '../../firebase/firestore'
+import { tagExistingRecords } from '../../utils/tagCenters'
+import { useAuthStore } from '../../stores/authStore'
+import { CENTERS, centersOf } from '../../config/centers'
 
 const LABELS: Record<AdminCollection, string> = {
   users: 'Usuarios',
@@ -23,7 +26,9 @@ const LABELS: Record<AdminCollection, string> = {
   medicationMovements: 'Medicación (movimientos)',
   medicalRecords: 'Fichas médicas',
   tasks: 'Tareas',
-  settings: 'Configuración',
+  workLogs: 'Bitácora semanal',
+  checklistItems: 'Checklist (filas)',
+  checklistMarks: 'Checklist (marcas)',
   activityLog: 'Log de actividad',
 }
 
@@ -41,6 +46,11 @@ export default function DatabaseAdmin() {
   const [backupState, setBackupState] = useState<{ loading: boolean; ok?: boolean; message: string } | null>(null)
   const [storageTest, setStorageTest] = useState<{ loading: boolean; ok?: boolean; message: string } | null>(null)
   const [driveTest, setDriveTest] = useState<{ loading: boolean; ok?: boolean; message: string } | null>(null)
+
+  const user = useAuthStore((s) => s.user)
+  const center = useAuthStore((s) => s.currentCenter)
+  const tagsDone = useAuthStore((s) => s.centerTagsDone)
+  const [tagState, setTagState] = useState<{ loading: boolean; ok?: boolean; message: string } | null>(null)
 
   const { docs, loading, error, count, next, prev, hasMore, hasPrev, page, refresh, update, remove } =
     useAdminDatabase(collection)
@@ -102,6 +112,25 @@ export default function DatabaseAdmin() {
     }
   }
 
+  async function handleTagRecords() {
+    setTagState({ loading: true, message: 'Preparando…' })
+    try {
+      const report = await tagExistingRecords((message) => setTagState({ loading: true, message }))
+      const missing = Object.entries(report.missing)
+      setTagState(
+        missing.length === 0
+          ? { loading: false, ok: true, message: `✓ ${report.tagged} registros etiquetados. No queda ninguno sin centro.` }
+          : {
+              loading: false,
+              ok: false,
+              message: `✗ Se etiquetaron ${report.tagged}, pero faltan: ${missing.map(([n, c]) => `${n} (${c})`).join(', ')}. Vuelve a ejecutar.`,
+            },
+      )
+    } catch (err) {
+      setTagState({ loading: false, ok: false, message: `✗ ${err instanceof Error ? err.message : 'Error'}` })
+    }
+  }
+
   async function handleTestStorage() {
     setStorageTest({ loading: true, message: 'Probando Storage…' })
     try {
@@ -131,7 +160,7 @@ export default function DatabaseAdmin() {
       <div className="mb-6 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
         <div>
           <h2 className="text-2xl font-bold text-slate-800">Base de Datos</h2>
-          <p className="text-slate-500">Administración directa de documentos de Firestore</p>
+          <p className="text-slate-500">Administración directa de documentos de Firestore · {CENTERS[center].label}</p>
         </div>
         <div className="flex gap-2 flex-wrap">
           <button onClick={handleBackup} className="btn-secondary">💾 Backup (nube + PC)</button>
@@ -139,6 +168,23 @@ export default function DatabaseAdmin() {
           <button onClick={handleTestStorage} className="btn-secondary">🗄️ Test Storage</button>
         </div>
       </div>
+
+      {centersOf(user).length > 1 && (
+        <div className="mb-4 rounded-2xl border border-amber-200 bg-amber-50 p-4">
+          <p className="text-sm font-bold text-amber-800">Separación de centros</p>
+          <p className="mt-1 text-sm text-amber-800">
+            {tagsDone
+              ? 'Los registros ya están separados por centro.'
+              : 'Los registros anteriores aún no tienen centro. Primero haz un Backup y después etiquétalos como Mujeres. Solo se agrega el campo de centro; no se borra ni cambia nada.'}
+          </p>
+          <button onClick={handleTagRecords} disabled={tagState?.loading} className="btn-secondary mt-3 text-sm">
+            🏷️ {tagsDone ? 'Revisar registros sin centro' : 'Etiquetar registros existentes como Mujeres'}
+          </button>
+          {tagState && (
+            <p className={`mt-2 text-sm ${tagState.ok === false ? 'text-red-700' : 'text-slate-700'}`}>{tagState.message}</p>
+          )}
+        </div>
+      )}
 
       {driveTest && !driveTest.loading && (
         <div className={`mb-4 rounded-xl px-4 py-2.5 text-sm ${driveTest.ok ? 'bg-emerald-50 border border-emerald-200 text-emerald-700' : 'bg-red-50 border border-red-200 text-red-700'}`}>

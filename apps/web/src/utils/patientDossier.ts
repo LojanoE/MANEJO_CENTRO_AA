@@ -1,5 +1,6 @@
 import { collection, doc, getDocs } from 'firebase/firestore'
 import { db } from '../firebase/config'
+import { getCenterDocs } from '../firebase/centerQueries'
 import type { Patient } from '../types/patient'
 import type { MedicalRecord, RecordEntry } from '../types/medicalRecord'
 import type { Payment } from '../types/payment'
@@ -68,10 +69,6 @@ export function buildDossier(patient: Patient, sources: DossierSources): Patient
   }
 }
 
-const readAll = async <T>(name: string): Promise<T[]> => {
-  const snap = await getDocs(collection(db, name))
-  return snap.docs.map((d) => ({ ...(d.data() as T), id: d.id }))
-}
 
 /**
  * Build the dossiers for a set of patients, reading everything they need on
@@ -84,11 +81,11 @@ const readAll = async <T>(name: string): Promise<T[]> => {
  */
 export async function buildDossiersFor(patients: Patient[]): Promise<PatientDossier[]> {
   const [records, payments, visits, auths, tasks] = await Promise.all([
-    readAll<MedicalRecord>('medicalRecords'),
-    readAll<Payment>('payments'),
-    readAll<Visit>('visits'),
-    readAll<MedicalAuth>('medicalAuths'),
-    readAll<Task>('tasks'),
+    getCenterDocs<MedicalRecord>('medicalRecords'),
+    getCenterDocs<Payment>('payments'),
+    getCenterDocs<Visit>('visits'),
+    getCenterDocs<MedicalAuth>('medicalAuths'),
+    getCenterDocs<Task>('tasks'),
   ])
   const patientIds = new Set(patients.map((p) => p.id))
   const relevantRecordIds = records.filter((r) => patientIds.has(r.patientId)).map((r) => r.id)

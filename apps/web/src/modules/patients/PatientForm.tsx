@@ -2,6 +2,8 @@ import { useEffect, useState } from 'react'
 import Modal from '../../components/ui/Modal'
 import ImageUpload from '../../components/ui/ImageUpload'
 import { useProfessionals } from '../../hooks/useProfessionals'
+import { useAuthStore } from '../../stores/authStore'
+import { CENTERS } from '../../config/centers'
 import type { Patient, PatientInput, PatientSex, PatientStatus, PatientStage } from '../../types/patient'
 import { validatePatientInput } from '../../schemas/patient'
 import { ageFromBirthDate } from '../../utils/date'
@@ -67,8 +69,8 @@ function Section({ title, children }: { title: string; children: React.ReactNode
 }
 
 export default function PatientForm({ open, editing, onClose, onSubmit }: PatientFormProps) {
-  const { professionals } = useProfessionals()
-  const doctors = professionals.filter((p) => p.role === 'medico' && p.active)
+  const { centerProfessionals } = useProfessionals()
+  const doctors = centerProfessionals.filter((p) => p.role === 'medico' && p.active)
   const [form, setForm] = useState<PatientInput>(EMPTY)
   const [submitting, setSubmitting] = useState(false)
   const [error, setError] = useState<string | null>(null)
@@ -134,7 +136,7 @@ export default function PatientForm({ open, editing, onClose, onSubmit }: Patien
         photoUrl: photoUrl ?? null,
       })
     } else {
-      setForm(EMPTY)
+      setForm({ ...EMPTY, sex: CENTERS[useAuthStore.getState().currentCenter].defaultSex })
     }
     setError(null)
   }, [editing, open])

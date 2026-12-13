@@ -1,6 +1,5 @@
 import { Link, useLocation } from 'react-router-dom'
-import { navItemsForRole } from '../../config/nav'
-import type { Role } from '../../types/user'
+import { navItemsForUser } from '../../config/nav'
 import type { NavItem } from '../../config/nav'
 import { useAuthStore } from '../../stores/authStore'
 import logoMark from '../../assets/logo-av.png'
@@ -17,8 +16,7 @@ export default function Sidebar({ mobileOpen, collapsed, onCloseMobile, onExpand
   const location = useLocation()
 
   if (!user) return null
-  const role = user.role as Role
-  const items = navItemsForRole(role)
+  const items = navItemsForUser(user)
 
   function navPath(item: NavItem): string {
     if (item.path) return item.path

@@ -215,7 +215,7 @@ export default function WeeklyReport() {
   // profesional del equipo clínico, el resto queda fijado a su propio perfil.
   const canPickAnyProfessional = user?.role === 'admin'
   const { records, patients, loading: recordsLoading } = useRecords()
-  const { professionals } = useProfessionals()
+  const { professionals, centerProfessionals } = useProfessionals()
   const { can } = usePermissions()
   const { entries: workLogEntries, create: createWorkLog, update: updateWorkLog, remove: removeWorkLog } = useWorkLog()
   const toast = useToast()
@@ -225,10 +225,10 @@ export default function WeeklyReport() {
   // atenciones atribuidas, y un uid vacío chocaría con el centinela de abajo.
   const eligibleProfessionals = useMemo(
     () =>
-      professionals
+      centerProfessionals
         .filter((p) => CLINICAL_ROLES.includes(p.role) && p.active && p.uid)
         .sort((a, b) => CLINICAL_ROLES.indexOf(a.role) - CLINICAL_ROLES.indexOf(b.role) || a.name.localeCompare(b.name, 'es')),
-    [professionals],
+    [centerProfessionals],
   )
   const adminHasProfessionalOption = eligibleProfessionals.some((p) => p.uid === user?.uid)
   const myProfessional = professionals.find((p) => p.uid === user?.uid)

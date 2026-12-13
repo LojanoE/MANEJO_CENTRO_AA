@@ -10,6 +10,8 @@ import {
   type DocumentData,
 } from 'firebase/firestore'
 import { db } from '../firebase/config'
+import { useAuthStore } from '../stores/authStore'
+import { isCenterScoped, LEGACY_CENTER } from '../config/centers'
 
 interface UseCollectionResult<T> {
   data: T
@@ -28,13 +30,23 @@ export function useCollection<T extends DocumentData>(
   const [data, setData] = useState<(T & { id: string })[]>([])
   const [loading, setLoading] = useState(true)
   const [error, setError] = useState<string | null>(null)
+  // Las colecciones separadas por centro se filtran aquí, una sola vez para
+  // todas las pantallas (ver `config/centers.ts`).
+  const scoped = isCenterScoped(name)
+  const center = useAuthStore((s) => (scoped ? s.currentCenter : null))
+  const tagsDone = useAuthStore((s) => (scoped ? s.centerTagsDone : true))
 
   useEffect(() => {
-    const q = constraints.length > 0 ? query(collection(db, name), ...constraints) : collection(db, name)
+    // Sin saber aún si los datos están etiquetados no se consulta: `loading` sigue en true.
+    if (tagsDone === null) return
+    const all = center && tagsDone ? [where('centerId', '==', center), ...constraints] : constraints
+    const q = all.length > 0 ? query(collection(db, name), ...all) : collection(db, name)
     const unsub = onSnapshot(
       q,
       (snap) => {
-        const docs = snap.docs.map((d) => ({ ...(d.data() as T), id: d.id }))
+        const docs = snap.docs
+          .filter((d) => !center || (d.data().centerId ?? LEGACY_CENTER) === center)
+          .map((d) => ({ ...(d.data() as T), id: d.id }))
         setData(docs)
         setLoading(false)
         setError(null)
@@ -46,7 +58,7 @@ export function useCollection<T extends DocumentData>(
     )
     return () => unsub()
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [name, JSON.stringify(constraints.map(serializeConstraint))])
+  }, [name, center, tagsDone, JSON.stringify(constraints.map(serializeConstraint))])
 
   return { data, loading, error }
 }
@@ -60,10 +72,18 @@ export function useSubcollection<T extends DocumentData>(
 ): UseCollectionResult<(T & { id: string })[]> {
   const key = `${parent}/${parentId}/${child}`
   const [data, setData] = useState<(T & { id: string })[]>([])
-  const [loading, setLoading] = useState(true)
+  // Para qué consulta son los datos: mientras no coincida con la pedida, sigue cargando.
+  const [loadedKey, setLoadedKey] = useState('')
   const [error, setError] = useState<string | null>(null)
+  const hasParent = Boolean(parentId) && parentId !== '__none__'
 
   useEffect(() => {
+    // Sin documento padre todavía no hay nada que pedir. Consultar un padre
+    // inexistente, además, lo rechazan las reglas por centro.
+    if (!hasParent) {
+      setData([])
+      return
+    }
     const colRef = collection(doc(db, parent, parentId), child)
     const q = constraints.length > 0 ? query(colRef, ...constraints) : colRef
     const unsub = onSnapshot(
@@ -71,19 +91,19 @@ export function useSubcollection<T extends DocumentData>(
       (snap) => {
         const docs = snap.docs.map((d) => ({ ...(d.data() as T), id: d.id }))
         setData(docs)
-        setLoading(false)
+        setLoadedKey(key)
         setError(null)
       },
       (err) => {
         setError(err.message)
-        setLoading(false)
+        setLoadedKey(key)
       },
     )
     return () => unsub()
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [key, JSON.stringify(constraints.map(serializeConstraint))])
 
-  return { data, loading, error }
+  return { data, loading: hasParent && loadedKey !== key, error }
 }
 
 /**

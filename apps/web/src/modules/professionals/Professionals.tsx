@@ -35,8 +35,8 @@ const EMPTY: ProfessionalInput = {
 }
 
 export default function Professionals() {
-  const { professionals, loading, error, create, update, remove } = useProfessionals()
-  const { users } = useUsers()
+  const { centerProfessionals: professionals, loading, error, create, update, remove } = useProfessionals()
+  const { centerUsers: users } = useUsers()
   const { can } = usePermissions()
   const toast = useToast()
   const confirm = useConfirm()

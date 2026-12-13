@@ -5,7 +5,15 @@ import {
   getIdTokenResult,
   type User,
 } from 'firebase/auth'
-import { doc, getDoc, setDoc, serverTimestamp } from 'firebase/firestore'
+import {
+  clearIndexedDbPersistence,
+  doc,
+  getDoc,
+  setDoc,
+  serverTimestamp,
+  terminate,
+  waitForPendingWrites,
+} from 'firebase/firestore'
 import { auth, db, firebaseConfig } from '../firebase/config'
 import { getServiceAccountToken } from './serviceAccount'
 import type { UserProfile, Role } from '../types/user'
@@ -125,8 +133,28 @@ export async function signIn(identifier: string, password: string): Promise<User
   return profile
 }
 
+/**
+ * Cierra la sesión y borra la copia sin conexión, para que en un equipo
+ * compartido el siguiente usuario no encuentre datos de otro centro. Si quedan
+ * cambios sin sincronizar se conserva la copia: borrarla los perdería.
+ */
 export async function signOut(): Promise<void> {
+  const synced = await Promise.race([
+    waitForPendingWrites(db).then(() => true),
+    new Promise<boolean>((resolve) => setTimeout(() => resolve(false), 4000)),
+  ])
   await fbSignOut(auth)
+  if (!synced) return
+  try {
+    await terminate(db)
+    await clearIndexedDbPersistence(db)
+  } catch (err) {
+    // Con otra pestaña abierta no se puede borrar; la sesión ya está cerrada.
+    console.warn('[auth] no se pudo borrar la copia sin conexión', err)
+  }
+  // Tras `terminate` la instancia de Firestore queda inservible: se recarga.
+  window.location.hash = '#/login'
+  window.location.reload()
 }
 
 /**

@@ -1,5 +1,4 @@
-import { collection, getDocs } from 'firebase/firestore'
-import { db } from './config'
+import { collectSnapshot } from './backup'
 import { DRIVE_ROOT_FOLDER_ID } from '../config/drive'
 import { getServiceAccountToken, getServiceAccount } from './serviceAccount'
 import { getGoogleUserAccessToken } from './googleAuth'
@@ -172,25 +171,8 @@ export async function testDriveConnection(): Promise<{
 }
 
 export async function exportBackupToDrive(): Promise<{ ok: boolean; date: string }> {
-  const collections = [
-    'users',
-    'patients',
-    'professionals',
-    'payments',
-    'visits',
-    'medicalAuths',
-    'medications',
-    'medicationMovements',
-    'medicalRecords',
-    'tasks',
-    'settings',
-    'activityLog',
-  ]
-  const snapshot: Record<string, unknown> = {}
-  for (const name of collections) {
-    const snap = await getDocs(collection(db, name))
-    snapshot[name] = snap.docs.map((d) => ({ id: d.id, ...d.data() }))
-  }
+  const snapshot = await collectSnapshot()
+
   const dateStr = new Date().toISOString().slice(0, 10)
   const blob = new Blob([JSON.stringify(snapshot, null, 2)], { type: 'application/json' })
   const file = new File([blob], 'firestore-export.json', { type: 'application/json' })

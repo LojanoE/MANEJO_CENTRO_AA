@@ -61,6 +61,7 @@ import ErrorBoundary from './components/ErrorBoundary'
 import { ToastProvider } from './components/ui/ToastProvider'
 import { ConfirmProvider } from './components/ui/ConfirmProvider'
 import { PatientsProvider } from './contexts/PatientsContext'
+import CenterScope from './components/auth/CenterScope'
 
 function App() {
   const setUser = useAuthStore((s) => s.setUser)
@@ -90,24 +91,26 @@ function App() {
             <Route
               element={
                 <AuthGuard>
-                  <PatientsProvider>
-                    <Outlet />
-                  </PatientsProvider>
+                  <CenterScope>
+                    <PatientsProvider>
+                      <Outlet />
+                    </PatientsProvider>
+                  </CenterScope>
                 </AuthGuard>
               }
             >
               <Route element={<AppShell />}>
                 <Route path="/" element={<Dashboard />} />
-                <Route path="/patients" element={<Patients />} />
-                <Route path="/patients/:patientId" element={<PatientDetail />} />
-                <Route path="/patients/:patientId/admision" element={<PatientAdmission />} />
+                <Route path="/patients" element={<RoleGuard module="patients"><Patients /></RoleGuard>} />
+                <Route path="/patients/:patientId" element={<RoleGuard module="patients" action="viewDetail"><PatientDetail /></RoleGuard>} />
+                <Route path="/patients/:patientId/admision" element={<RoleGuard module="patients" action="viewDetail"><PatientAdmission /></RoleGuard>} />
                 <Route path="/finances" element={<RoleGuard module="finances"><Finances /></RoleGuard>} />
                 <Route path="/pharmacy" element={<RoleGuard module="pharmacy"><Pharmacy /></RoleGuard>} />
-                <Route path="/visits" element={<Visits />} />
-                <Route path="/medical" element={<MedicalHome />} />
-                <Route path="/medical/autorizaciones" element={<MedicalAuths />} />
-                <Route path="/medical/formularios/:formType" element={<MedicalFormList />} />
-                <Route path="/medical/formatos" element={<MedicalFormats />} />
+                <Route path="/visits" element={<RoleGuard module="visits"><Visits /></RoleGuard>} />
+                <Route path="/medical" element={<RoleGuard module="medical"><MedicalHome /></RoleGuard>} />
+                <Route path="/medical/autorizaciones" element={<RoleGuard module="medical"><MedicalAuths /></RoleGuard>} />
+                <Route path="/medical/formularios/:formType" element={<RoleGuard module="medical"><MedicalFormList /></RoleGuard>} />
+                <Route path="/medical/formatos" element={<RoleGuard module="medical"><MedicalFormats /></RoleGuard>} />
                 <Route path="/psychology" element={<RoleGuard module="psychology"><PsychologyHome /></RoleGuard>} />
                 <Route path="/psychology/:patientId" element={<RoleGuard module="psychology"><PsychPatient /></RoleGuard>} />
                 <Route
@@ -154,14 +157,14 @@ function App() {
                   path="/occupational/:patientId/evaluacion/:entryId"
                   element={<RoleGuard module="occupational" action="edit"><OccupationalForm /></RoleGuard>}
                 />
-                <Route path="/records" element={<Records />} />
+                <Route path="/records" element={<RoleGuard module="records"><Records /></RoleGuard>} />
                 {/* Formularios de escritura clínica: sin variante de solo lectura,
                     así que se bloquean enteros en vez de esconder botones. */}
                 <Route
                   path="/records/new/:patientId"
                   element={<RoleGuard module="records" action="create"><RecordNew /></RoleGuard>}
                 />
-                <Route path="/records/:recordId" element={<RecordDetail />} />
+                <Route path="/records/:recordId" element={<RoleGuard module="records"><RecordDetail /></RoleGuard>} />
                 <Route
                   path="/records/:recordId/entry"
                   element={<RoleGuard module="records" action="create"><RecordEntryForm /></RoleGuard>}
@@ -170,9 +173,9 @@ function App() {
                   path="/records/:recordId/entry/:entryId"
                   element={<RoleGuard module="records" action="edit"><RecordEntryForm /></RoleGuard>}
                 />
-                <Route path="/tasks" element={<Tasks />} />
+                <Route path="/tasks" element={<RoleGuard module="tasks"><Tasks /></RoleGuard>} />
                 <Route path="/users" element={<RoleGuard module="users"><Users /></RoleGuard>} />
-                <Route path="/professionals" element={<Professionals />} />
+                <Route path="/professionals" element={<RoleGuard module="professionals"><Professionals /></RoleGuard>} />
                 <Route path="/settings" element={<RoleGuard module="settings"><Settings /></RoleGuard>} />
                 <Route path="/reports" element={<RoleGuard module="reports"><Reports /></RoleGuard>} />
                 <Route path="/reports/weekly" element={<RoleGuard module="weekly-report"><WeeklyReport /></RoleGuard>} />

@@ -1,14 +1,118 @@
 rules_version = '2';
 
-// ⚠️ MODO PILOTO — REGLAS PERMISIVAS
-// Cualquier usuario autenticado puede leer/escribir cualquier documento.
-// NO usar en producción real. En producción, volver a las reglas por rol
-// que estaban antes de este commit.
+// Reglas por CENTRO: cada usuario solo puede leer y escribir los datos de los
+// centros que tiene en `users/{uid}.centers`. Los permisos por módulo (ver,
+// crear, editar) siguen siendo control de la interfaz.
+//
+// ⚠️ Desplegar SOLO después de etiquetar los registros antiguos (Base de Datos →
+// "Etiquetar registros existentes"): un documento sin `centerId` deja de ser legible.
+// Ver AGENTS.md §6.
 
 service cloud.firestore {
   match /databases/{database}/documents {
-    match /{document=**} {
-      allow read, write: if request.auth != null;
+    function me() {
+      return get(/databases/$(database)/documents/users/$(request.auth.uid)).data;
+    }
+    // Con perfil creado por el administrador (una cuenta de Auth suelta no basta).
+    function isStaff() {
+      return request.auth != null && exists(/databases/$(database)/documents/users/$(request.auth.uid));
+    }
+    function isAdmin() {
+      return isStaff() && me().role == 'admin';
+    }
+    function myCenters() {
+      return me().get('centers', me().role == 'admin' ? ['mujeres', 'hombres'] : ['mujeres']);
+    }
+    function canCenter(center) {
+      return isStaff() && center in myCenters();
+    }
+    function scoped(name) {
+      return name in [
+        'patients', 'payments', 'expenses', 'visits', 'medicalAuths', 'medicalRecords', 'tasks',
+        'workLogs', 'medications', 'medicationMovements', 'checklistItems', 'checklistMarks', 'activityLog'
+      ];
+    }
+
+    // Colecciones separadas por centro.
+    match /{name}/{id} {
+      allow read, delete: if scoped(name) && canCenter(resource.data.centerId);
+      allow create: if scoped(name) && canCenter(request.resource.data.centerId);
+      allow update: if scoped(name) && canCenter(resource.data.centerId)
+        && request.resource.data.centerId == resource.data.centerId;
+    }
+
+    // Subcolecciones: mandan el centro del paciente o de la ficha. Se consulta el
+    // documento padre porque las pantallas las listan sin filtro.
+    function parentCenter(parent, parentId) {
+      return get(/databases/$(database)/documents/$(parent)/$(parentId)).data.get('centerId', 'mujeres');
+    }
+    function patientSub(name) {
+      return name in ['admissions', 'changes', 'psychology', 'socialWork', 'occupational'];
+    }
+    match /patients/{patientId}/{sub}/{id} {
+      allow read, delete: if patientSub(sub) && canCenter(parentCenter('patients', patientId));
+      allow create, update: if patientSub(sub) && canCenter(parentCenter('patients', patientId))
+        && request.resource.data.centerId == parentCenter('patients', patientId);
+    }
+    match /medicalRecords/{recordId}/entries/{id} {
+      allow read, delete: if canCenter(parentCenter('medicalRecords', recordId));
+      allow create, update: if canCenter(parentCenter('medicalRecords', recordId))
+        && request.resource.data.centerId == parentCenter('medicalRecords', recordId);
+    }
+
+    // Consultas collectionGroup (resúmenes de todo el centro): llevan
+    // `where('centerId', '==', …)` y se validan contra el propio documento.
+    match /{path=**}/entries/{id} {
+      allow read: if canCenter(resource.data.centerId);
+    }
+    match /{path=**}/psychology/{id} {
+      allow read: if canCenter(resource.data.centerId);
+    }
+    match /{path=**}/socialWork/{id} {
+      allow read: if canCenter(resource.data.centerId);
+    }
+    match /{path=**}/occupational/{id} {
+      allow read: if canCenter(resource.data.centerId);
+    }
+    // El etiquetado inicial recorre también estas dos.
+    match /{path=**}/admissions/{id} {
+      allow read: if canCenter(resource.data.centerId);
+    }
+    match /{path=**}/changes/{id} {
+      allow read: if canCenter(resource.data.centerId);
+    }
+
+    // Usuarios: nadie puede darse a sí mismo un rol, un centro o un permiso.
+    match /users/{userId} {
+      allow read: if request.auth != null && (request.auth.uid == userId || isStaff());
+      allow create, delete: if isAdmin();
+      allow update: if isAdmin()
+        || (request.auth != null && request.auth.uid == userId
+            && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['lastLogin']));
+    }
+
+    // Directorio de profesionales: compartido entre centros.
+    match /professionals/{id} {
+      allow read, write: if isStaff();
+    }
+
+    // Configuración: cada centro tiene la suya (incluye saldos de Finanzas).
+    match /settings/system {
+      allow read: if isStaff();
+      allow write: if isAdmin();
+    }
+    function settingsCenter(id) {
+      return id == 'main' ? 'mujeres' : id;
+    }
+    // Sin ser administrador, desde Finanzas solo se ajusta el saldo inicial.
+    function onlyBalance() {
+      return resource == null
+        ? request.resource.data.keys().hasOnly(['openingBalance', 'updatedAt'])
+        : request.resource.data.diff(resource.data).affectedKeys().hasOnly(['openingBalance', 'updatedAt']);
+    }
+    match /settings/{id} {
+      allow read: if id != 'system' && canCenter(settingsCenter(id));
+      allow write: if id != 'system' && (isAdmin() || (canCenter(settingsCenter(id)) && onlyBalance()));
     }
   }
 }

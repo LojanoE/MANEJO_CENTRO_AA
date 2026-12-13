@@ -11,7 +11,7 @@ export default defineConfig({
       registerType: 'autoUpdate',
       includeAssets: ['favicon.png', 'apple-touch-icon.png', 'icons.svg'],
       manifest: {
-        name: 'Alma y Vida — CETAD Femenino',
+        name: 'Alma y Vida — CETAD',
         short_name: 'Alma y Vida',
         description: 'Sistema Integral de Gestión — Alcohólicos Anónimos',
         theme_color: '#047857',

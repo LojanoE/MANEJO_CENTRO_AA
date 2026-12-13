@@ -14,6 +14,8 @@ import {
   type QueryDocumentSnapshot,
 } from 'firebase/firestore'
 import { db } from '../firebase/config'
+import { centerWhere } from '../firebase/centerQueries'
+import { isCenterScoped } from '../config/centers'
 
 export const ADMIN_COLLECTIONS = [
   'users',
@@ -27,7 +29,9 @@ export const ADMIN_COLLECTIONS = [
   'medicationMovements',
   'medicalRecords',
   'tasks',
-  'settings',
+  'workLogs',
+  'checklistItems',
+  'checklistMarks',
   'activityLog',
 ] as const
 
@@ -57,9 +61,11 @@ export function useAdminDatabase(collectionName: AdminCollection) {
       setError(null)
       try {
         const base = collection(db, collectionName)
+        // Las colecciones separadas por centro muestran solo el centro activo.
+        const scope = isCenterScoped(collectionName) ? centerWhere() : []
         const q = after
-          ? query(base, orderBy('__name__', 'asc'), startAfter(after), limit(PAGE_SIZE))
-          : query(base, orderBy('__name__', 'asc'), limit(PAGE_SIZE))
+          ? query(base, ...scope, orderBy('__name__', 'asc'), startAfter(after), limit(PAGE_SIZE))
+          : query(base, ...scope, orderBy('__name__', 'asc'), limit(PAGE_SIZE))
         const snap = await getDocs(q)
         const items = snap.docs.map((d) => ({ id: d.id, data: d.data() }))
         setDocs(items)
@@ -118,7 +124,8 @@ export function useAdminDatabase(collectionName: AdminCollection) {
     setPageIndex(0)
     load()
 
-    getCountFromServer(collection(db, collectionName))
+    const base = collection(db, collectionName)
+    getCountFromServer(isCenterScoped(collectionName) ? query(base, ...centerWhere()) : base)
       .then((snap) => setCount(snap.data().count))
       .catch(() => setCount(null))
   }, [collectionName, load])

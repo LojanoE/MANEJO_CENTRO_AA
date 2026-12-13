@@ -4,6 +4,7 @@ import { parsePatientExcel, type ParsedPatient } from '../../utils/patientImport
 import { saveDocsBatch, logActivity } from '../../firebase/firestore'
 import { collection, getDocs, query, where } from 'firebase/firestore'
 import { db } from '../../firebase/config'
+import { centerWhere, inCurrentCenter } from '../../firebase/centerQueries'
 
 interface ExcelImportProps {
   open: boolean
@@ -47,10 +48,12 @@ export default function ExcelImport({ open, onClose, onSuccess }: ExcelImportPro
     const chunkSize = 10
     for (let i = 0; i < validCards.length; i += chunkSize) {
       const chunk = validCards.slice(i, i + chunkSize)
-      const q = query(collection(db, 'patients'), where('idCard', 'in', chunk))
+      // Solo dentro del centro activo: la misma persona puede estar en el otro.
+      const q = query(collection(db, 'patients'), where('idCard', 'in', chunk), ...centerWhere())
       const snap = await getDocs(q)
       snap.docs.forEach((d) => {
         const data = d.data()
+        if (!inCurrentCenter(data)) return
         if (data.idCard) existing.add(data.idCard as string)
       })
     }

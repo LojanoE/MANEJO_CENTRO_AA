@@ -1,25 +1,34 @@
 import { useCallback, useMemo } from 'react'
 import { useAuthStore } from '../stores/authStore'
-import { PERMISSIONS, type Action, type ModuleId } from '../config/permissions'
+import { effectivePermissions, type Action, type ModuleId } from '../config/permissions'
+import { centersOf } from '../config/centers'
 
 /**
- * Acceso a la matriz de permisos (`config/permissions.ts`) para el usuario en
- * sesión. Los componentes preguntan `can('finances', 'create')` en vez de
- * comprobar el rol a mano.
+ * Permisos del usuario en sesión: la plantilla de su rol
+ * (`config/permissions.ts`) más los cambios hechos en Usuarios. Los componentes
+ * preguntan `can('finances', 'create')` en vez de comprobar el rol a mano.
  *
- * Se selecciona `role` (un primitivo) y no el `user` completo, para no
- * re-renderizar cada vez que cambie un campo ajeno como `lastLogin`. Sin
- * sesión `can()` devuelve `false` en todo, así que los llamadores no necesitan
- * tratar ese caso.
+ * Se seleccionan campos sueltos y no el `user` completo, para no re-renderizar
+ * cada vez que cambie un campo ajeno como `lastLogin`. Sin sesión `can()`
+ * devuelve `false` en todo, así que los llamadores no necesitan tratar ese caso.
  */
 export function usePermissions() {
-  const role = useAuthStore((s) => s.user?.role)
+  const user = useAuthStore((s) => s.user)
+  const role = user?.role
+  const overrides = user?.permissionOverrides
+  const currentCenter = useAuthStore((s) => s.currentCenter)
 
-  const can = useCallback(
-    (module: ModuleId, action: Action): boolean =>
-      role ? PERMISSIONS[role]?.[module]?.[action] === true : false,
-    [role],
+  const effective = useMemo(
+    () => (role ? effectivePermissions({ role, permissionOverrides: overrides }) : null),
+    [role, overrides],
   )
 
-  return useMemo(() => ({ role, can }), [role, can])
+  const can = useCallback(
+    (module: ModuleId, action: Action): boolean => effective?.[module]?.[action] === true,
+    [effective],
+  )
+
+  const centers = useMemo(() => centersOf(user), [user])
+
+  return useMemo(() => ({ role, can, centers, currentCenter }), [role, can, centers, currentCenter])
 }

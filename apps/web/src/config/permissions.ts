@@ -1,4 +1,4 @@
-import type { Role } from '../types/user'
+import type { Role, UserProfile } from '../types/user'
 
 /**
  * Matriz central de permisos: rol → módulo → acción.
@@ -61,8 +61,16 @@ export type Action =
   | 'backup'
   /** Historia clínica: notas de enfermería y administración de fármacos en la evolución 005. */
   | 'annotate'
+  /**
+   * Aparece en el menú lateral. Sin definir vale lo mismo que `view`; en
+   * `false` se oculta del menú sin quitar el acceso (p. ej. desde la ficha).
+   */
+  | 'menu'
 
-type ModulePermissions = Partial<Record<Action, boolean>>
+export type ModulePermissions = Partial<Record<Action, boolean>>
+
+/** Cambios sobre la plantilla del rol que el administrador fija para un usuario. */
+export type PermissionOverrides = Partial<Record<ModuleId, ModulePermissions>>
 
 /** Sin acceso: el módulo ni siquiera aparece en el menú. */
 const NONE: ModulePermissions = {}
@@ -219,9 +227,25 @@ export const PERMISSIONS: Record<Role, Record<ModuleId, ModulePermissions>> = {
     professionals: { view: true },
     reports: NONE,
     'weekly-report': NONE,
-    worklog: { view: true, create: true, edit: true, delete: true },
+    // La bitácora solo se ve dentro del Resumen Semanal, que enfermería no tiene.
+    worklog: NONE,
     'admin-database': NONE,
     pharmacy: { view: true, create: true, edit: true },
     settings: NONE,
   },
+}
+
+/** Permisos reales de un usuario: la plantilla de su rol más sus cambios propios. */
+export function effectivePermissions(
+  user: Pick<UserProfile, 'role' | 'permissionOverrides'>,
+): Record<ModuleId, ModulePermissions> {
+  const template = PERMISSIONS[user.role]
+  const result = {} as Record<ModuleId, ModulePermissions>
+  for (const module of Object.keys(PERMISSIONS.admin) as ModuleId[]) {
+    const merged: ModulePermissions = { ...template?.[module], ...user.permissionOverrides?.[module] }
+    // Sin acceso no hay entrada en el menú, diga lo que diga `menu`.
+    merged.menu = merged.view === true && merged.menu !== false
+    result[module] = merged
+  }
+  return result
 }

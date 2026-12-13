@@ -1,6 +1,7 @@
 import { collection, doc, getDocs, serverTimestamp, writeBatch } from 'firebase/firestore'
 import { db } from '../firebase/config'
 import { logActivity } from '../firebase/firestore'
+import { getCenterDocs } from '../firebase/centerQueries'
 import { LEGACY_TYPE_TO_FORM } from './mspEntry'
 import type { MedicalRecord, RecordEntry } from '../types/medicalRecord'
 
@@ -90,8 +91,7 @@ export function mapLegacyEntry(entry: RecordEntry): { formType: MigrationForm; p
 
 /** Lee todo y calcula qué se migraría, sin escribir nada (dry-run). */
 export async function previewMigration(): Promise<MigrationPreview> {
-  const recordsSnap = await getDocs(collection(db, 'medicalRecords'))
-  const records = recordsSnap.docs.map((d) => ({ ...(d.data() as MedicalRecord), id: d.id }))
+  const records = await getCenterDocs<MedicalRecord>('medicalRecords')
 
   const items: MigrationPlanItem[] = []
   let totalEntries = 0

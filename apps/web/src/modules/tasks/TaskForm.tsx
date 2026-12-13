@@ -27,8 +27,8 @@ const EMPTY: TaskInput = {
 
 export default function TaskForm({ open, editing, onClose, onSubmit }: TaskFormProps) {
   const { patients } = useTasks()
-  const { users } = useUsers()
-  const activeUsers = users.filter((u) => u.status === 'Activo')
+  const { centerUsers } = useUsers()
+  const activeUsers = centerUsers.filter((u) => u.status === 'Activo')
   const [form, setForm] = useState<TaskInput>(EMPTY)
   const [submitting, setSubmitting] = useState(false)
   const [error, setError] = useState<string | null>(null)

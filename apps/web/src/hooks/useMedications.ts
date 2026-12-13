@@ -34,6 +34,7 @@ async function readStock(tx: Transaction, ref: DocumentReference): Promise<Quant
 function writeMovement(tx: Transaction, med: Medication, type: MovementType, delta: Quantity, extra: MovementExtra) {
   const user = useAuthStore.getState().user
   tx.set(doc(collection(db, 'medicationMovements')), {
+    centerId: useAuthStore.getState().currentCenter,
     medicationId: med.id,
     medicationName: med.name,
     type,

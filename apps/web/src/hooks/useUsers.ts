@@ -15,6 +15,9 @@ import { updateDocHelper, logActivity } from '../firebase/firestore'
 import { db } from '../firebase/config'
 import { createAuthUser, deleteAuthUser, resetAuthUserPassword } from '../firebase/auth'
 import type { UserProfile, Role } from '../types/user'
+import { useAuthStore } from '../stores/authStore'
+import { CENTERS, centersOf, type CenterId } from '../config/centers'
+import type { PermissionOverrides } from '../config/permissions'
 
 interface CreateUserArgs {
   username: string
@@ -22,6 +25,7 @@ interface CreateUserArgs {
   email?: string | null
   password: string
   role: Role
+  centers: CenterId[]
   status?: 'Activo' | 'Inactivo'
 }
 
@@ -64,12 +68,17 @@ function generateUsernameFromEmail(email: string, existing: Set<string>): string
 export function useUsers() {
   const { data: rawUsers, loading, error } = useCollection<UserProfile>('users')
   const users = rawUsers.map((u) => ({ ...u, uid: u.uid ?? u.id }))
+  const center = useAuthStore((s) => s.currentCenter)
+  const isAdmin = useAuthStore((s) => s.user?.role === 'admin')
+  /** Usuarios con acceso al centro activo (para asignar tareas, etc.). */
+  const centerUsers = users.filter((u) => centersOf(u).includes(center))
   const ensuredRef = useRef(false)
   const [ensureError, setEnsureError] = useState<string | null>(null)
 
   // One-time migration: assign usernames to legacy users that don't have one.
   useEffect(() => {
-    if (ensuredRef.current || rawUsers.length === 0) return
+    // Solo el administrador puede modificar otros usuarios (reglas de Firestore).
+    if (!isAdmin || ensuredRef.current || rawUsers.length === 0) return
     const missing = rawUsers.filter((u) => !u.username)
     if (missing.length === 0) {
       ensuredRef.current = true
@@ -95,7 +104,7 @@ export function useUsers() {
         console.error('[useUsers] ensure usernames failed', err)
         setEnsureError(err instanceof Error ? err.message : 'Error al migrar usuarios antiguos')
       })
-  }, [rawUsers])
+  }, [rawUsers, isAdmin])
 
   const create = useCallback(async (args: CreateUserArgs) => {
     const username = sanitizeUsername(args.username)
@@ -114,6 +123,7 @@ export function useUsers() {
         name: args.name,
         email: args.email ?? '',
         role: args.role,
+        centers: args.centers,
         status: args.status ?? 'Activo',
         lastLogin: null,
         createdAt: serverTimestamp(),
@@ -206,12 +216,30 @@ export function useUsers() {
     })
   }, [])
 
+  /** Centros y permisos personalizados de un usuario. */
+  const setAccess = useCallback(
+    async (u: UserProfile, centers: CenterId[], permissionOverrides: PermissionOverrides) => {
+      await updateDocHelper('users', u.uid, { centers, permissionOverrides })
+      await logActivity({
+        type: 'user_updated',
+        message: 'Permisos actualizados',
+        submessage: `${u.name} · ${centers.map((c) => CENTERS[c].shortLabel).join(' y ')}`,
+        refId: u.uid,
+        color: 'bg-violet-500',
+        icon: '🔐',
+      })
+    },
+    [],
+  )
+
   const updateProfile = useCallback(async (uid: string, patch: Partial<UserProfile>) => {
     await updateDocHelper('users', uid, patch)
   }, [])
 
   return {
     users,
+    centerUsers,
+    setAccess,
     loading,
     error: error ?? ensureError,
     create,

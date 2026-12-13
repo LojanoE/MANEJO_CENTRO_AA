@@ -1,4 +1,5 @@
 import type { Role } from '../types/user'
+import type { CenterId } from '../config/centers'
 
 export interface Professional {
   id: string
@@ -13,6 +14,8 @@ export interface Professional {
   /** Registro profesional (MSP / Senescyt) que va junto a la firma y el sello. */
   registro?: string
   active: boolean
+  /** Centros donde atiende; sin el campo, solo el de mujeres. */
+  centers?: CenterId[]
   createdAt?: unknown
   updatedAt?: unknown
 }

@@ -3,6 +3,7 @@ import { useAuthStore } from '../../stores/authStore'
 import { signOut } from '../../firebase/auth'
 import { ROLE_LABELS, ROLE_BADGE_CLASS } from '../../config/nav'
 import logoMark from '../../assets/logo-av.png'
+import { CENTERS, centersOf, type CenterId } from '../../config/centers'
 
 interface HeaderProps {
   onMenuClick: () => void
@@ -13,6 +14,8 @@ interface HeaderProps {
 export default function Header({ onMenuClick, onCollapseClick, collapsed }: HeaderProps) {
   const user = useAuthStore((s) => s.user)
   const clear = useAuthStore((s) => s.clear)
+  const center = useAuthStore((s) => s.currentCenter)
+  const setCenter = useAuthStore((s) => s.setCenter)
   const navigate = useNavigate()
 
   if (!user) return null
@@ -23,6 +26,16 @@ export default function Header({ onMenuClick, onCollapseClick, collapsed }: Head
     .slice(0, 2)
     .join('')
     .toUpperCase()
+
+  const centers = centersOf(user)
+  // Color distinto por centro, para saber siempre en cuál se está trabajando.
+  const centerClass = center === 'hombres' ? 'border-blue-300 bg-blue-50 text-blue-800' : 'border-pink-300 bg-pink-50 text-pink-800'
+
+  function handleCenterChange(next: CenterId) {
+    // Primero salir de la pantalla actual: puede ser el detalle de un paciente del otro centro.
+    navigate('/')
+    setCenter(next)
+  }
 
   async function handleLogout() {
     await signOut()
@@ -65,12 +78,28 @@ export default function Header({ onMenuClick, onCollapseClick, collapsed }: Head
           </button>
           <img src={logoMark} alt="Alma y Vida" className="h-9 w-9 lg:h-10 lg:w-10 rounded-xl bg-white object-contain p-0.5 shadow-sm ring-1 ring-slate-200" />
           <div>
-            <h1 className="text-base lg:text-lg font-bold leading-tight text-pink-700">Alma y Vida</h1>
-            <p className="text-xs text-slate-500 hidden lg:block">CETAD Femenino · Sistema de Gestión</p>
+            <h1 className={`text-base lg:text-lg font-bold leading-tight ${center === 'hombres' ? 'text-blue-700' : 'text-pink-700'}`}>Alma y Vida</h1>
+            <p className="text-xs text-slate-500 hidden lg:block">{CENTERS[center].label} · Sistema de Gestión</p>
           </div>
         </div>
 
         <div className="flex items-center gap-2 lg:gap-4">
+          {centers.length > 1 ? (
+            <select
+              value={center}
+              onChange={(e) => handleCenterChange(e.target.value as CenterId)}
+              className={`rounded-lg border px-2 py-2 text-sm font-bold min-h-[40px] ${centerClass}`}
+              aria-label="Centro"
+            >
+              {centers.map((c) => (
+                <option key={c} value={c}>
+                  {CENTERS[c].shortLabel}
+                </option>
+              ))}
+            </select>
+          ) : (
+            <span className={`rounded-lg border px-2 py-1 text-xs font-bold ${centerClass}`}>{CENTERS[center].shortLabel}</span>
+          )}
           <span className={`status-badge ${ROLE_BADGE_CLASS[user.role]} uppercase tracking-wide hidden sm:inline-flex`}>
             {ROLE_LABELS[user.role]}
           </span>

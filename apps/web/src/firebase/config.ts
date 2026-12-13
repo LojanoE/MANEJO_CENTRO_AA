@@ -1,6 +1,7 @@
 import { initializeApp } from 'firebase/app'
-import { getAuth } from 'firebase/auth'
+import { connectAuthEmulator, getAuth } from 'firebase/auth'
 import {
+  connectFirestoreEmulator,
   initializeFirestore,
   getFirestore,
   persistentLocalCache,
@@ -45,3 +46,9 @@ function initFirestore() {
 
 export const db = initFirestore()
 export const storage = getStorage(app)
+
+// Pruebas locales contra `firebase emulators:start` (nunca en el build publicado).
+if (import.meta.env.DEV && import.meta.env.VITE_USE_EMULATORS) {
+  connectAuthEmulator(auth, 'http://127.0.0.1:9099', { disableWarnings: true })
+  connectFirestoreEmulator(db, '127.0.0.1', 8080)
+}

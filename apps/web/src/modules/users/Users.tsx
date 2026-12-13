@@ -13,6 +13,9 @@ import { ROLE_LABELS } from '../../config/nav'
 import { formatTimestamp } from '../../utils/date'
 import type { Role } from '../../types/user'
 import type { UserProfile } from '../../types/user'
+import UserPermissionsModal from './UserPermissionsModal'
+import { CENTERS, CENTER_IDS, centersOf, type CenterId } from '../../config/centers'
+import type { PermissionOverrides } from '../../config/permissions'
 
 const ROLE_FILTERS = ['Todos', 'admin', 'medico', 'enfermeria', 'psicologo', 'trabajo_social', 'terapia_ocupacional', 'administrativo'] as const
 type RoleFilter = (typeof ROLE_FILTERS)[number]
@@ -23,6 +26,8 @@ interface NewUserForm {
   email: string
   password: string
   role: Role
+  /** Vacío = el centro en el que está trabajando el administrador. */
+  centers: CenterId[]
 }
 
 interface EditUserForm {
@@ -44,14 +49,17 @@ const CLINICAL_SPECIALTY: Partial<Record<Role, string>> = {
 }
 const isClinicalRole = (role: Role) => CLINICAL_ROLES.includes(role)
 const STATUSES: ('Activo' | 'Inactivo')[] = ['Activo', 'Inactivo']
-const EMPTY_NEW: NewUserForm = { username: '', name: '', email: '', password: '', role: 'administrativo' }
+const EMPTY_NEW: NewUserForm = { username: '', name: '', email: '', password: '', role: 'administrativo', centers: [] }
 const EMPTY_EDIT: EditUserForm = { name: '', email: '', role: 'administrativo', status: 'Activo', password: '' }
 
 const formatLastLogin = (value: UserProfile['lastLogin']): string => formatTimestamp(value, 'Nunca', true)
 
 export default function Users() {
-  const { users, loading, error, create, update, resetPassword, remove, setRole, toggleStatus } = useUsers()
-  const { professionals, create: createProfessional } = useProfessionals()
+  const { users, loading, error, create, update, resetPassword, remove, setRole, toggleStatus, setAccess } = useUsers()
+  const { professionals, create: createProfessional, update: updateProfessional } = useProfessionals()
+  const currentCenter = useAuthStore((s) => s.currentCenter)
+  const [permissionsFor, setPermissionsFor] = useState<UserProfile | null>(null)
+  const [centerFilter, setCenterFilter] = useState<CenterId | 'Todos'>('Todos')
   const currentUser = useAuthStore((s) => s.user)
   const { can } = usePermissions()
   const toast = useToast()
@@ -75,15 +83,28 @@ export default function Users() {
     return professionals.find((p) => p.uid === u.uid)
   }
 
-  async function ensureProfessional(uid: string, name: string, role: Role) {
+  async function ensureProfessional(uid: string, name: string, role: Role, centers: CenterId[]) {
     if (professionals.some((p) => p.uid === uid)) return
     const specialty = CLINICAL_SPECIALTY[role] ?? ''
-    await createProfessional({ name, role, specialty, phone: '', email: '', active: true, uid })
+    await createProfessional({ name, role, specialty, phone: '', email: '', active: true, uid, centers })
+  }
+
+  async function handleSaveAccess(u: UserProfile, centers: CenterId[], overrides: PermissionOverrides) {
+    try {
+      await setAccess(u, centers, overrides)
+      // El perfil de profesional sigue los centros de su usuario.
+      const professional = professionalFor(u)
+      if (professional) await updateProfessional(professional.id, { centers })
+      setPermissionsFor(null)
+      toast.success('Permisos guardados.')
+    } catch (err) {
+      toast.error(err instanceof Error ? err.message : 'No se pudieron guardar los permisos.')
+    }
   }
 
   async function handleLinkProfessional(u: UserProfile) {
     try {
-      await ensureProfessional(u.uid, u.name, u.role)
+      await ensureProfessional(u.uid, u.name, u.role, centersOf(u))
       toast.success('Perfil de profesional creado y vinculado.')
     } catch (err) {
       toast.error(err instanceof Error ? err.message : 'No se pudo crear el perfil de profesional.')
@@ -98,9 +119,10 @@ export default function Users() {
       const q = search.toLowerCase()
       const matchesSearch = !search || u.name.toLowerCase().includes(q) || u.username.toLowerCase().includes(q)
       const matchesRole = roleFilter === 'Todos' || u.role === roleFilter
-      return matchesSearch && matchesRole
+      const matchesCenter = centerFilter === 'Todos' || centersOf(u).includes(centerFilter)
+      return matchesSearch && matchesRole && matchesCenter
     })
-  }, [users, search, roleFilter])
+  }, [users, search, roleFilter, centerFilter])
 
   const { sorted, sortKey, sortDir, toggleSort } = useTableSort<UserProfile>(filtered)
 
@@ -115,10 +137,12 @@ export default function Users() {
 
   async function handleCreate(e: React.FormEvent) {
     e.preventDefault()
+    const centers = newForm.centers.length ? newForm.centers : [currentCenter]
     setSubmitting(true)
     setFormError(null)
     try {
       const uid = await create({
+        centers,
         username: newForm.username,
         name: newForm.name,
         email: newForm.email || null,
@@ -127,7 +151,7 @@ export default function Users() {
       })
       if (isClinicalRole(newForm.role)) {
         try {
-          await ensureProfessional(uid, newForm.name, newForm.role)
+          await ensureProfessional(uid, newForm.name, newForm.role, centers)
         } catch (linkErr) {
           // El usuario ya se creó; que falte el perfil de profesional es
           // recuperable con el botón "Vincular perfil" de la tabla.
@@ -171,7 +195,7 @@ export default function Users() {
         await resetPassword(editing.uid, editForm.password)
       }
       if (isClinicalRole(editForm.role)) {
-        await ensureProfessional(editing.uid, editForm.name || editing.name, editForm.role)
+        await ensureProfessional(editing.uid, editForm.name || editing.name, editForm.role, centersOf(editing))
       }
       setEditing(null)
       setEditForm(EMPTY_EDIT)
@@ -210,7 +234,7 @@ export default function Users() {
     try {
       await setRole(u.uid, role)
       if (isClinicalRole(role)) {
-        await ensureProfessional(u.uid, u.name, role)
+        await ensureProfessional(u.uid, u.name, role, centersOf(u))
       }
       toast.success('Rol actualizado.')
     } catch (err) {
@@ -266,6 +290,12 @@ export default function Users() {
             <option key={r} value={r}>{r === 'Todos' ? 'Todos' : ROLE_LABELS[r]}</option>
           ))}
         </select>
+        <select value={centerFilter} onChange={(e) => setCenterFilter(e.target.value as CenterId | 'Todos')} className="form-input w-full sm:w-auto" aria-label="Filtrar por centro">
+          <option value="Todos">Todos los centros</option>
+          {CENTER_IDS.map((c) => (
+            <option key={c} value={c}>{CENTERS[c].shortLabel}</option>
+          ))}
+        </select>
       </div>
 
       <div className="rounded-2xl bg-white shadow-sm border border-slate-100">
@@ -277,13 +307,14 @@ export default function Users() {
                 {sortableHeader('name', 'Nombre')}
                 <th className="px-4 lg:px-6 py-3.5 hidden md:table-cell">Email contacto</th>
                 {sortableHeader('role', 'Rol')}
+                <th className="px-4 lg:px-6 py-3.5">Centros</th>
                 {sortableHeader('status', 'Estado')}
                 <th className="px-4 lg:px-6 py-3.5 hidden lg:table-cell">Último Acceso</th>
                 <th className="px-4 lg:px-6 py-3.5">Acciones</th>
               </tr>
             </thead>
             <tbody className="divide-y divide-slate-50">
-              {loading && <SkeletonTableRows columns={7} rows={5} />}
+              {loading && <SkeletonTableRows columns={8} rows={5} />}
               {sorted.map((u) => (
                 <tr key={u.uid} className="table-row">
                   <td className="px-4 lg:px-6 py-3.5 font-mono text-xs text-slate-600">@{u.username}</td>
@@ -317,6 +348,9 @@ export default function Users() {
                       </button>
                     )}
                   </td>
+                  <td className="px-4 lg:px-6 py-3.5 text-xs text-slate-600">
+                    {centersOf(u).map((c) => CENTERS[c].shortLabel).join(' y ')}
+                  </td>
                   <td className="px-4 lg:px-6 py-3.5">
                     <span className={`status-badge ${u.status === 'Activo' ? 'status-activo' : 'bg-slate-100 text-slate-500'}`}>
                       {u.status}
@@ -327,6 +361,14 @@ export default function Users() {
                   </td>
                   <td className="px-4 lg:px-6 py-3.5">
                     <div className="flex gap-1">
+                      <button
+                        onClick={() => setPermissionsFor(u)}
+                        disabled={!can('users', 'edit') || u.uid === currentUser?.uid}
+                        className="rounded-lg px-2 py-2 text-xs font-bold text-violet-700 hover:bg-violet-50 transition disabled:opacity-40"
+                        title="Centros y permisos"
+                      >
+                        🔑 Permisos
+                      </button>
                       <button
                         onClick={() => openEditModal(u)}
                         disabled={!can('users', 'edit') || u.uid === currentUser?.uid}
@@ -357,7 +399,7 @@ export default function Users() {
               ))}
               {sorted.length === 0 && !loading && (
                 <tr>
-                  <td colSpan={7} className="px-6 py-8 text-center text-sm text-slate-400">
+                  <td colSpan={8} className="px-6 py-8 text-center text-sm text-slate-400">
                     {users.length === 0 ? 'No hay usuarios registrados.' : 'Ningún usuario coincide con los filtros actuales.'}
                   </td>
                 </tr>
@@ -406,6 +448,15 @@ export default function Users() {
           </ul>
         </div>
       </div>
+
+      {permissionsFor && (
+        <UserPermissionsModal
+          key={permissionsFor.uid}
+          user={permissionsFor}
+          onClose={() => setPermissionsFor(null)}
+          onSave={(centers, overrides) => handleSaveAccess(permissionsFor, centers, overrides)}
+        />
+      )}
 
       <Modal open={openNew} title="Nuevo Usuario" onClose={() => setOpenNew(false)}>
         <form onSubmit={handleCreate} className="space-y-5">
@@ -467,6 +518,29 @@ export default function Users() {
                 </option>
               ))}
             </select>
+          </div>
+          <div>
+            <p className="form-label">Centros *</p>
+            <div className="flex flex-wrap gap-4">
+              {CENTER_IDS.map((c) => {
+                const selected = newForm.centers.length ? newForm.centers : [currentCenter]
+                return (
+                  <label key={c} className="flex items-center gap-2 text-sm font-medium text-slate-700">
+                    <input
+                      type="checkbox"
+                      checked={selected.includes(c)}
+                      onChange={() =>
+                        setNewForm({
+                          ...newForm,
+                          centers: CENTER_IDS.filter((id) => (id === c ? !selected.includes(id) : selected.includes(id))),
+                        })
+                      }
+                    />
+                    {CENTERS[c].label}
+                  </label>
+                )
+              })}
+            </div>
           </div>
           <div className="flex gap-3 pt-2">
             <button type="submit" disabled={submitting} className="btn-primary">

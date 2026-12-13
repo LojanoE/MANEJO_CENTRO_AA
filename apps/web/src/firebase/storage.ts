@@ -5,8 +5,8 @@ import {
   deleteObject,
   listAll,
 } from 'firebase/storage'
-import { collection, getDocs } from 'firebase/firestore'
-import { storage, db, auth } from './config'
+import { storage, auth } from './config'
+import { collectSnapshot } from './backup'
 
 export interface UploadReturn {
   path: string
@@ -91,34 +91,7 @@ export async function testStorageConnection(): Promise<{ ok: boolean }> {
  * de la migración MSP).
  */
 export async function exportBackupToStorage(): Promise<{ ok: boolean; date: string; file: File }> {
-  const collections = [
-    'users',
-    'patients',
-    'professionals',
-    'payments',
-    'visits',
-    'medicalAuths',
-    'medications',
-    'medicationMovements',
-    'medicalRecords',
-    'tasks',
-    'settings',
-    'activityLog',
-  ]
-  const snapshot: Record<string, unknown> = {}
-  for (const name of collections) {
-    const snap = await getDocs(collection(db, name))
-    snapshot[name] = snap.docs.map((d) => ({ id: d.id, ...d.data() }))
-  }
-
-  // Subcolección: entradas clínicas por ficha (medicalRecords/{id}/entries).
-  const records = (snapshot.medicalRecords as Array<{ id: string }>) ?? []
-  const entriesByRecord: Record<string, unknown[]> = {}
-  for (const rec of records) {
-    const snap = await getDocs(collection(db, 'medicalRecords', rec.id, 'entries'))
-    entriesByRecord[rec.id] = snap.docs.map((d) => ({ id: d.id, ...d.data() }))
-  }
-  snapshot.medicalRecordEntries = entriesByRecord
+  const snapshot = await collectSnapshot()
 
   const dateStr = new Date().toISOString().slice(0, 10)
   const blob = new Blob([JSON.stringify(snapshot, null, 2)], { type: 'application/json' })
