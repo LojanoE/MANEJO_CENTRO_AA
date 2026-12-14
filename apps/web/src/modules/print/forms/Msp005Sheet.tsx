@@ -2,7 +2,7 @@ import type { MedicalRecord, RecordEntry } from '../../../types/medicalRecord'
 import type { Patient } from '../../../types/patient'
 import type { Professional } from '../../../types/professional'
 import { MSP_SHEET_CODES } from '../../../config/printableForms'
-import { clean, findProfessional, hcNumber, sexLabel } from '../../../utils/clinicalPrint'
+import { clean, findProfessional, hcNumber, sexLabel, type SignerAccount } from '../../../utils/clinicalPrint'
 import { diagnosticosText, prescripcionText, tratamientoText } from '../../../utils/mspEntry'
 import { surnamesFirst } from '../../../utils/admission'
 import { CellGrid, CheckLabel, Section, SheetTitle } from './primitives'
@@ -13,6 +13,8 @@ interface Props {
   patient?: Patient | null
   record?: MedicalRecord | null
   professionals: Professional[]
+  /** Para reconocer por correo al autor cuya ficha no está vinculada. */
+  users?: SignerAccount[]
   centerName: string
   establishmentCode?: string
   /** Filas vacías adicionales para escribir a mano. */
@@ -31,6 +33,7 @@ export default function Msp005Sheet({
   patient,
   record,
   professionals,
+  users,
   centerName,
   establishmentCode,
   blankRows = 0,
@@ -101,7 +104,7 @@ export default function Msp005Sheet({
           </thead>
           <tbody>
             {entries.map((e) => {
-              const prof = findProfessional(professionals, e.authorId, e.authorName)
+              const prof = findProfessional(professionals, e.authorId, e.authorName, users)
               const prescripciones = (e.prescripciones ?? []).filter((p) => clean(p.medicamento))
               const dx = diagnosticosText(e)
               const plan = tratamientoText(e)

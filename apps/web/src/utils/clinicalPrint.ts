@@ -27,16 +27,41 @@ export function sexLabel(sex: PatientSex | undefined): string {
   return sex ? SEX_LABELS[sex] : ''
 }
 
-/** Profesional que firmó una entrada: por cuenta vinculada y, si no, por nombre. */
+/** Nombre comparable: sin tildes, mayúsculas ni espacios de más. */
+const nameKey = (name: string): string =>
+  name.normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/\s+/g, ' ').trim().toLowerCase()
+
+/** Cuenta de usuario, solo lo que sirve para reconocer a su ficha de profesional. */
+export interface SignerAccount {
+  uid?: string
+  name?: string
+  email?: string | null
+}
+
+/** Profesional que firmó una entrada: por cuenta vinculada, por correo y, si no, por nombre. */
 export function findProfessional(
   professionals: Professional[],
   authorId: string | null | undefined,
   authorName: string | null | undefined,
+  users: SignerAccount[] = [],
 ): Professional | undefined {
-  return (
-    (authorId ? professionals.find((p) => p.uid === authorId) : undefined) ??
-    (authorName ? professionals.find((p) => p.name.trim().toLowerCase() === authorName.trim().toLowerCase()) : undefined)
-  )
+  const linked = authorId ? professionals.find((p) => p.uid === authorId) : undefined
+  if (linked) return linked
+
+  // El correo solo sirve si identifica a una única ficha (puede estar repetido).
+  const email = authorId ? users.find((u) => u.uid === authorId)?.email?.trim().toLowerCase() : undefined
+  const byEmail = email ? professionals.filter((p) => p.email?.trim().toLowerCase() === email) : []
+  if (byEmail.length === 1) return byEmail[0]
+
+  return authorName ? professionals.find((p) => nameKey(p.name) === nameKey(authorName)) : undefined
+}
+
+/** Ficha de profesional de quien tiene la sesión abierta. */
+export function professionalForUser(
+  professionals: Professional[],
+  user: SignerAccount | null | undefined,
+): Professional | undefined {
+  return user ? findProfessional(professionals, user.uid, user.name, [user]) : undefined
 }
 
 /** Hora local actual en HH:MM, para pre-llenar la hora de la atención. */

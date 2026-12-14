@@ -72,7 +72,9 @@ export default function Msp006Sheet({ entry, patient, record, professional, cent
   const dias = daysBetween(entry?.fechaIngreso, entry?.fechaEgreso)
   const medicos = (entry?.medicosTratantes ?? []).filter((m) => clean(m.nombre))
   const medicoRows = Math.max(blank ? 4 : 2, medicos.length)
-  const professionalName = blank ? '' : professional?.name ?? entry?.authorName ?? record?.doctorName ?? ''
+  // `null` = dejar la sección en blanco; sin registro, solo sale el profesional elegido.
+  const professionalName =
+    professional === null ? '' : professional?.name ?? (blank ? '' : entry?.authorName ?? record?.doctorName ?? '')
 
   return (
     <div className="space-y-1.5 text-slate-900">
@@ -174,8 +176,8 @@ export default function Msp006Sheet({ entry, patient, record, professional, cent
               { label: 'Fecha (aaaa-mm-dd)', value: entry?.date ?? '' },
               { label: 'Hora (hh:mm)', value: clean(entry?.hora) },
               { label: 'Nombre del profesional', value: professionalName, span: 2 },
-              { label: 'Código / registro', value: blank ? '' : professional?.registro ?? '' },
-              { label: 'N° documento de identificación', value: blank ? '' : professional?.idCard ?? '' },
+              { label: 'Registro profesional', value: professional?.registro ?? '' },
+              { label: 'N° documento de identificación', value: professional?.idCard ?? '' },
               { label: 'Firma', tall: true },
               { label: 'Sello', tall: true },
             ]}

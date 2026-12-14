@@ -136,6 +136,11 @@ export default function Professionals() {
                   <span className={`status-badge ${p.active ? 'status-activo' : 'bg-slate-100 text-slate-500'}`}>
                     {p.active ? 'Activo' : 'Inactivo'}
                   </span>
+                  {(!p.idCard || !p.registro) && (
+                    <span className="status-badge bg-amber-100 text-amber-800" title="Se usan en los formularios MSP">
+                      Falta {[!p.idCard && 'cédula', !p.registro && 'registro'].filter(Boolean).join(' y ')}
+                    </span>
+                  )}
                 </div>
               </div>
             </div>

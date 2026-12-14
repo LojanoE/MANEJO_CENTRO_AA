@@ -124,7 +124,9 @@ export default function Msp003Sheet({ entry, patient, record, professional, cent
     .filter(Boolean)
     .join(' · ')
 
-  const professionalName = blank ? '' : professional?.name ?? entry?.authorName ?? record?.doctorName ?? ''
+  // `null` = dejar la sección en blanco; sin registro, solo sale el profesional elegido.
+  const professionalName =
+    professional === null ? '' : professional?.name ?? (blank ? '' : entry?.authorName ?? record?.doctorName ?? '')
 
   // Con apellidos y nombres separados en la ficha se llenan las casillas del papel.
   const split = Boolean(patient?.firstName?.trim() && patient?.fatherSurname?.trim())
@@ -345,8 +347,8 @@ export default function Msp003Sheet({ entry, patient, record, professional, cent
                 { label: 'Fecha (aaaa-mm-dd)', value: entry?.date ?? '' },
                 { label: 'Hora (hh:mm)', value: clean(entry?.hora) },
                 { label: 'Nombre del profesional', value: professionalName, span: 2 },
-                { label: 'N° documento de identificación', value: blank ? '' : professional?.idCard ?? '' },
-                { label: 'Registro profesional', value: blank ? '' : professional?.registro ?? '' },
+                { label: 'N° documento de identificación', value: professional?.idCard ?? '' },
+                { label: 'Registro profesional', value: professional?.registro ?? '' },
                 { label: 'Firma', tall: true },
                 { label: 'Sello', tall: true },
               ]}
