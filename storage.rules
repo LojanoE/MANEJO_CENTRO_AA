@@ -1,13 +1,27 @@
 rules_version = '2';
 
-// ⚠️ MODO PILOTO — REGLAS PERMISIVAS
-// Cualquier usuario autenticado puede leer/escribir cualquier objeto.
-// NO usar en producción real. En producción, restringir por usuario/rol.
+// Fotos, comprobantes y respaldos. Se consulta `users/{uid}` en Firestore:
+// tener cuenta de Auth no basta, hace falta el perfil que crea el administrador.
+// No separa por centro (las rutas no lo indican); ver AGENTS.md §6.
 
 service firebase.storage {
   match /b/{bucket}/o {
-    match /{allPaths=**} {
-      allow read, write: if request.auth != null;
+    function isStaff() {
+      return request.auth != null
+        && firestore.exists(/databases/(default)/documents/users/$(request.auth.uid));
+    }
+    function isAdmin() {
+      return isStaff()
+        && firestore.get(/databases/(default)/documents/users/$(request.auth.uid)).data.role == 'admin';
+    }
+
+    // Los respaldos traen la base completa de los dos centros.
+    match /backups/{allPaths=**} {
+      allow read, write: if isAdmin();
+    }
+
+    match /{folder}/{allPaths=**} {
+      allow read, write: if folder != 'backups' && isStaff();
     }
   }
 }

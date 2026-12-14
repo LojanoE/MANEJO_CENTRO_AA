@@ -230,7 +230,9 @@ Configuración en `firebase.json`: Auth (9099), Firestore (8080), Functions (500
   ```
   > Nota operativa: en el entorno de prueba, el bucket `gs://manejo-centro-aa.firebasestorage.app` no siempre se resuelve con `gcloud storage buckets update`. Si falla, configura el CORS directamente desde la consola de Firebase/Google Cloud.
 - Sin CORS, las subidas desde GitHub Pages fallan con error de preflight.
-- Las **Firebase Storage Security Rules** deben permitir lectura/escritura a usuarios autenticados. Las reglas por defecto (`allow read, write: if false`) bloquean toda subida; ajustarlas a `allow read, write: if request.auth != null` para el piloto (no seguro para producción).
+- Las reglas de Storage están en **`storage.rules`** (`firebase deploy --only storage`): `backups/` solo para el administrador; el resto, para usuarios con perfil en `users/{uid}`.
+  - Consultan Firestore (reglas entre servicios). El proyecto necesita el rol IAM *Firebase Rules Firestore Service Agent* para el agente de Storage; **sin él se niega todo** y el emulador no lo detecta. La consola de Storage → Reglas muestra un aviso con "Corregir problema".
+  - Las URL con token que devuelve `getDownloadURL` (las que guarda la app para fotos y comprobantes) funcionan sin pasar por las reglas.
 
 ---
 
@@ -246,7 +248,7 @@ Configuración en `firebase.json`: Auth (9099), Firestore (8080), Functions (500
 2. **Firestore Security Rules por centro, no por módulo.**
    - `firestore.rules` impide leer o escribir datos de un centro que no esté en `users/{uid}.centers`, y solo el administrador cambia roles, centros y permisos. Se pidió explícitamente al agregar el centro de hombres: **no volver a `auth != null`**.
    - Dentro de su centro, cualquier usuario puede escribir por fuera de la interfaz: los permisos por módulo son control de UX.
-   - `professionals` es compartida y **Firebase Storage** (fotos y comprobantes) sigue en `auth != null`: no separan por centro.
+   - `professionals` es compartida. **Firebase Storage** tampoco separa por centro las fotos y comprobantes (basta ser del personal); los respaldos son solo del administrador (`storage.rules`).
 
 3. **Cloud Functions inactivas.**
    - Las funciones en `functions/src/index.ts` incluyen control de roles, backups automáticos y operaciones de Drive seguras, pero **no se ejecutan** en el piloto.

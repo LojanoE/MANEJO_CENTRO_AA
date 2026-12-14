@@ -12,6 +12,8 @@ export default function CenterScope({ children }: { children: React.ReactNode })
   const center = useAuthStore((s) => s.currentCenter)
   const uid = useAuthStore((s) => s.user?.uid)
   const setCenterTagsDone = useAuthStore((s) => s.setCenterTagsDone)
+  // Las lecturas puntuales no se repiten: hay que saber si filtrar antes de montar.
+  const ready = useAuthStore((s) => s.centerTagsDone !== null)
 
   useEffect(() => {
     if (!uid) return
@@ -21,6 +23,8 @@ export default function CenterScope({ children }: { children: React.ReactNode })
       () => setCenterTagsDone(false),
     )
   }, [uid, setCenterTagsDone])
+
+  if (!ready) return <p className="p-8 text-center text-sm text-slate-500">Cargando…</p>
 
   return <Fragment key={center}>{children}</Fragment>
 }
